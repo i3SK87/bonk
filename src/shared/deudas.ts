@@ -41,3 +41,17 @@ export function preverCuotas(
     left
   }
 }
+
+/**
+ * El día de la última cuota que quedaría tras adelantar `cuantas`, o null si
+ * con ellas se acaba la deuda (o no se sabe qué cuotas quedan).
+ *
+ * Al adelantar, las que quedan se cobran en sus fechas de siempre, empezando
+ * por la próxima: si quedaban 21 y adelantas 19, las dos que faltan caen donde
+ * caían la primera y la segunda.
+ */
+export function finPrevisto(leftDates: string[] | null, cuantas: number): string | null {
+  if (!leftDates) return null
+  const quedan = leftDates.length - Math.max(0, Math.floor(cuantas))
+  return quedan > 0 ? leftDates[quedan - 1] : null
+}

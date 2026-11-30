@@ -40,7 +40,7 @@ import { porcentajeDePresupuesto, escalonDeAviso, repasoDePresupuesto, marcaDeAv
 import { esHalloween, esDiaDeNiebla } from '../src/shared/halloween'
 import { semanasDelMes, esDelMes, cabecerasDeSemana, esFinDeSemana } from '../src/shared/calendario'
 import { ordenTrasSoltar } from '../src/shared/recolocar'
-import { preverCuotas } from '../src/shared/deudas'
+import { preverCuotas, finPrevisto } from '../src/shared/deudas'
 
 let passed = 0
 let failed = 0
@@ -2199,6 +2199,11 @@ try {
   equal('con total a mano, lo que queda no baja de cero', JSON.stringify(preverCuotas({ ...deudaPrevista, left: 40, lastInstallment: null }, 2)), JSON.stringify({ paidCount: 4, paid: 100, left: 0 }))
   // El caso del PC: total a mano de 3225,33, 787,27 pagados y 21 cuotas de 128,32 por delante.
   equal('lo pagado no pasa del total', JSON.stringify(preverCuotas({ paidCount: 5, paid: 787.27, left: 2438.06, leftCount: 21, installment: 128.32, lastInstallment: null }, 19)), JSON.stringify({ paidCount: 24, paid: 3225.33, left: 0 }))
+  const fechasQuedan = ['2026-12-01', '2027-01-01', '2027-02-01', '2027-03-01']
+  equal('sin adelantar, el fin es la última', finPrevisto(fechasQuedan, 0), '2027-03-01')
+  equal('adelantando dos, acaba en la segunda', finPrevisto(fechasQuedan, 2), '2027-01-01')
+  equal('adelantándolas todas, no queda fin', finPrevisto(fechasQuedan, 4), null)
+  equal('sin fechas, no hay fin previsto', finPrevisto(null, 1), null)
   equal('los céntimos no se descuadran', JSON.stringify(preverCuotas({ paidCount: 0, paid: 0, left: 0.3, leftCount: 3, installment: 0.1, lastInstallment: null }, 2)), JSON.stringify({ paidCount: 2, paid: 0.2, left: 0.1 }))
   scheduled.changeInstallments(deHermano.id, {
     count: 3, amount: 5000, nextDate: '2027-01-31', freq: 'monthly'

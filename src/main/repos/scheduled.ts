@@ -684,18 +684,22 @@ export function debtProgress(reference = today()): DebtProgress[] {
 
     // Las que quedan: se cuentan las repeticiones desde la próxima hasta el fin.
     let leftCount: number | null = null
+    let leftDates: string[] | null = null
     const ancla = anclaDeCadencia(debt.nextDate, debt.lastPosted)
     if (!debt.settledAt && debt.endDate) {
       leftCount = 0
+      leftDates = []
       let date = debt.nextDate
       let guard = 0
       while (date <= debt.endDate && guard < 600) {
         leftCount++
+        leftDates.push(date)
         date = nextOccurrence(date, debt.freq, debt.interval, ancla)
         guard++
       }
     } else if (debt.settledAt) {
       leftCount = 0
+      leftDates = []
     }
 
     /*
@@ -756,6 +760,7 @@ export function debtProgress(reference = today()): DebtProgress[] {
       paid,
       leftCount,
       left,
+      leftDates,
       total,
       fixedTotal: debt.debtTotal,
       lastInstallment: debt.debtLastAmount,

@@ -619,6 +619,11 @@ export interface DebtProgress {
   /** Cuántas quedan y cuánto suman, cuando hay fecha de fin. */
   leftCount: number | null
   left: number | null
+  /**
+   * El día de cada una de las que quedan, en orden: la previsión de Deudas saca
+   * de aquí cuándo se acabaría si adelantaras unas cuantas.
+   */
+  leftDates: string[] | null
   /** El total del plan: lo pagado más lo que queda. */
   total: number | null
   /** El total puesto a mano, si lo hay: null cuando sale de la cuenta. */

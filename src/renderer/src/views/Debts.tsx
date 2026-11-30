@@ -18,9 +18,9 @@ import { CategoriaRapida } from '../components/CategoriaRapida'
 import { DateInput } from '../components/DateInput'
 import { formatMoney } from '@shared/money'
 import { findLender } from '@shared/lenders'
-import { formatDate, ultimaCuota } from '@shared/dates'
+import { formatDate, today, ultimaCuota } from '@shared/dates'
 import { mayuscula } from '@shared/text'
-import { preverCuotas } from '@shared/deudas'
+import { preverCuotas, finPrevisto } from '@shared/deudas'
 import type { DebtInstallments, DebtProgress } from '@shared/types'
 
 /**
@@ -400,6 +400,14 @@ function DebtCard({
   const left = prevision ? prevision.left : debt.left
   const paidCount = prevision?.paidCount ?? debt.paidCount
   const leftCount = debt.leftCount == null ? null : debt.leftCount - (paidCount - debt.paidCount)
+  // Y la espera, hasta la última de las que quedarían: si se acaban todas, no
+  // hay espera que decir, como en una deuda terminada.
+  const fin = prevision ? finPrevisto(debt.leftDates, previstas) : null
+  const daysLeft = prevision
+    ? fin == null
+      ? null
+      : Math.round((Date.parse(`${fin}T00:00:00`) - Date.parse(`${today()}T00:00:00`)) / 86400000)
+    : debt.daysLeft
 
   // La tarjeta entera abre el ajuste: dentro no hay ningún mando con el que
   // pelearse, que la barra de cuotas es dibujo.
@@ -484,7 +492,7 @@ function DebtCard({
           : debt.paidCount === 0
             ? 'Todavía no ha entrado ninguna cuota'
             : `${debt.paidCount} ${debt.paidCount === 1 ? 'cuota pagada' : 'cuotas pagadas'}`}
-        {debt.daysLeft != null && debt.leftCount !== 0 ? ` · ${mayuscula(espera(debt.daysLeft))}` : ''}
+        {daysLeft != null && leftCount !== 0 ? ` · ${mayuscula(espera(daysLeft))}` : ''}
       </div>
     </div>
   )
