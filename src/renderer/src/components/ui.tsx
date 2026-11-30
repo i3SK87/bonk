@@ -860,7 +860,7 @@ export function BarraCuotas({
   onPrever?: (cuantas: number | null) => void
   /**
    * El día de cada cuota sin pagar, en orden. Con ellas, la cuota bajo el ratón
-   * dice encima de qué mes es: «Febrero de 2027».
+   * dice debajo de qué mes es: «Febrero de 2027».
    */
   fechas?: string[] | null
 }): ReactNode {
