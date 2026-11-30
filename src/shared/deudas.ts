@@ -1,0 +1,39 @@
+/**
+ * La previsión de Deudas: cómo quedaría una deuda si pagaras ya unas cuantas
+ * cuotas más.
+ *
+ * Es lo que se ve al pasar el ratón por una cuota sin pagar de la barra: esa y
+ * las de delante, que se pagan en orden, cuentan como pagadas. No se guarda
+ * nada; es echar la cuenta antes de decidir si adelantar.
+ */
+import type { DebtProgress } from './types'
+
+export interface Prevision {
+  paidCount: number
+  paid: number
+  left: number
+}
+
+/**
+ * La deuda con `cuantas` cuotas más pagadas, o null si no hay previsión que
+ * hacer: sin saber cuántas quedan no se sabe qué se adelanta.
+ *
+ * Las cuotas son enteras salvo la última, que puede ser más corta: si la
+ * previsión llega hasta ella, se descuenta lo que vale de verdad. Y lo que
+ * queda no baja de cero, que con un total puesto a mano podría.
+ */
+export function preverCuotas(
+  debt: Pick<DebtProgress, 'paidCount' | 'paid' | 'left' | 'leftCount' | 'installment' | 'lastInstallment'>,
+  cuantas: number
+): Prevision | null {
+  if (debt.leftCount == null || debt.left == null || debt.leftCount === 0) return null
+  const n = Math.min(Math.max(0, Math.floor(cuantas)), debt.leftCount)
+  const ultima = debt.lastInstallment ?? debt.installment
+  const adelanto = n === debt.leftCount ? (n - 1) * debt.installment + ultima : n * debt.installment
+  const centimos = (valor: number): number => Math.round(valor * 100) / 100
+  return {
+    paidCount: debt.paidCount + n,
+    paid: centimos(debt.paid + adelanto),
+    left: centimos(Math.max(0, debt.left - adelanto))
+  }
+}

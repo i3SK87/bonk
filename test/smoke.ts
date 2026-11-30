@@ -40,6 +40,7 @@ import { porcentajeDePresupuesto, escalonDeAviso, repasoDePresupuesto, marcaDeAv
 import { esHalloween, esDiaDeNiebla } from '../src/shared/halloween'
 import { semanasDelMes, esDelMes, cabecerasDeSemana, esFinDeSemana } from '../src/shared/calendario'
 import { ordenTrasSoltar } from '../src/shared/recolocar'
+import { preverCuotas } from '../src/shared/deudas'
 
 let passed = 0
 let failed = 0
@@ -2188,6 +2189,15 @@ try {
 
   // Una serie del 31 que pasa por febrero: la última tiene que ser la tercera.
   equal('el fin respeta el 31', ultimaCuota('2027-01-31', 'monthly', 3), '2027-03-31')
+
+  // La previsión de Deudas: adelantar hasta una cuota, sin guardar nada.
+  const deudaPrevista = { paidCount: 2, paid: 60, left: 115.5, leftCount: 4, installment: 30, lastInstallment: 25.5 }
+  equal('prever dos cuotas', JSON.stringify(preverCuotas(deudaPrevista, 2)), JSON.stringify({ paidCount: 4, paid: 120, left: 55.5 }))
+  equal('prever hasta la última descuenta la corta', JSON.stringify(preverCuotas(deudaPrevista, 4)), JSON.stringify({ paidCount: 6, paid: 175.5, left: 0 }))
+  equal('no se prevén más de las que quedan', JSON.stringify(preverCuotas(deudaPrevista, 9)), JSON.stringify({ paidCount: 6, paid: 175.5, left: 0 }))
+  equal('sin cuotas contadas no hay previsión', preverCuotas({ ...deudaPrevista, leftCount: null, left: null }, 1), null)
+  equal('con total a mano, lo que queda no baja de cero', JSON.stringify(preverCuotas({ ...deudaPrevista, left: 40, lastInstallment: null }, 2)), JSON.stringify({ paidCount: 4, paid: 120, left: 0 }))
+  equal('los céntimos no se descuadran', JSON.stringify(preverCuotas({ paidCount: 0, paid: 0, left: 0.3, leftCount: 3, installment: 0.1, lastInstallment: null }, 2)), JSON.stringify({ paidCount: 2, paid: 0.2, left: 0.1 }))
   scheduled.changeInstallments(deHermano.id, {
     count: 3, amount: 5000, nextDate: '2027-01-31', freq: 'monthly'
   })

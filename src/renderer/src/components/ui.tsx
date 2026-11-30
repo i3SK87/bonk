@@ -840,12 +840,22 @@ export function Segmented<T extends string>({ value, options, onChange }: Segmen
 export function BarraCuotas({
   pagadas,
   restantes,
-  turno
+  turno,
+  previstas = 0,
+  onPrever
 }: {
   pagadas: number
   restantes: number
   /** Su puesto en la lista: las de más abajo arrancan un poco después. */
   turno?: number
+  /** Cuántas de las que quedan se pintan como si ya estuvieran pagadas. */
+  previstas?: number
+  /**
+   * Con esto, pasar el ratón por una cuota sin pagar avisa de cuántas habría
+   * que pagar para llegar hasta ella —ella y las de delante, que se pagan en
+   * orden—, y salir de la barra o pisar una pagada avisa con null.
+   */
+  onPrever?: (cuantas: number | null) => void
 }): ReactNode {
   // Las cuotas pagadas se encienden en cascada al asomar; ver `useEntrada`.
   const [entrada, estado] = useEntrada<HTMLDivElement>()
@@ -869,11 +879,27 @@ export function BarraCuotas({
       aria-label={`${pagadas} de ${total} cuotas pagadas`}
       // Medio segundo para la cascada entera, tenga las cuotas que tenga.
       style={{ '--i': turno ?? 0, '--paso': `${Math.min(45, 500 / Math.max(1, pagadas))}ms` } as CSSProperties}
+      // Se escucha en la barra y no en cada tramo: entre tramo y tramo hay una
+      // rendija, y al cruzarla la previsión parpadearía. En la rendija se queda
+      // la última que hubo.
+      onMouseMove={
+        onPrever &&
+        ((event) => {
+          const tramo = (event.target as HTMLElement).dataset.i
+          if (tramo === undefined) return
+          const i = Number(tramo)
+          onPrever(i < pagadas ? null : i - pagadas + 1)
+        })
+      }
+      onMouseLeave={onPrever && (() => onPrever(null))}
     >
       {Array.from({ length: total }, (_, i) => (
         <span
           key={i}
-          className={i < pagadas ? 'cuota pagada' : 'cuota'}
+          data-i={i}
+          className={
+            i < pagadas ? 'cuota pagada' : i < pagadas + previstas ? 'cuota prevista' : 'cuota'
+          }
           style={i < pagadas ? ({ '--j': i } as CSSProperties) : undefined}
         />
       ))}

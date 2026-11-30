@@ -20,6 +20,7 @@ import { formatMoney } from '@shared/money'
 import { findLender } from '@shared/lenders'
 import { formatDate, ultimaCuota } from '@shared/dates'
 import { mayuscula } from '@shared/text'
+import { preverCuotas } from '@shared/deudas'
 import type { DebtInstallments, DebtProgress } from '@shared/types'
 
 /**
@@ -388,6 +389,17 @@ function DebtCard({
   onMenu?: (x: number, y: number) => void
 }): ReactNode {
   const quienCobra = findLender(debt.lender)
+  /*
+   * La previsión: con el ratón sobre una cuota sin pagar, la tarjeta echa la
+   * cuenta como si esa y las de delante ya estuvieran pagadas. Solo cambia esta
+   * tarjeta; los totales de arriba siguen diciendo lo que hay de verdad.
+   */
+  const [previstas, setPrevistas] = useState(0)
+  const prevision = previstas > 0 ? preverCuotas(debt, previstas) : null
+  const paid = prevision?.paid ?? debt.paid
+  const left = prevision ? prevision.left : debt.left
+  const paidCount = prevision?.paidCount ?? debt.paidCount
+  const leftCount = debt.leftCount == null ? null : debt.leftCount - (paidCount - debt.paidCount)
 
   // La tarjeta entera abre el ajuste: dentro no hay ningún mando con el que
   // pelearse, que la barra de cuotas es dibujo.
@@ -436,11 +448,11 @@ function DebtCard({
         <div className="spacer" />
         <div style={{ textAlign: 'right' }}>
           <div className="amount" style={{ fontSize: 16 }}>
-            {formatMoney(debt.paid, currency)}
+            {formatMoney(paid, currency)}
             {debt.total != null && ` de ${formatMoney(debt.total, currency)}`}
           </div>
           <div className="small muted">
-            {debt.left != null ? `Faltan ${formatMoney(debt.left, currency)}` : 'Sin total conocido'}
+            {left != null ? `Faltan ${formatMoney(left, currency)}` : 'Sin total conocido'}
           </div>
         </div>
       </div>
@@ -448,7 +460,13 @@ function DebtCard({
       {/* Sin fecha de fin no hay barra: no se puede medir contra un total que no
           existe. Lo pagado se sigue diciendo, que es lo que se sabe. */}
       {debt.leftCount != null ? (
-        <BarraCuotas pagadas={debt.paidCount} restantes={debt.leftCount} turno={turno} />
+        <BarraCuotas
+          pagadas={debt.paidCount}
+          restantes={debt.leftCount}
+          turno={turno}
+          previstas={previstas}
+          onPrever={(cuantas) => setPrevistas(cuantas ?? 0)}
+        />
       ) : (
         debt.percent != null && (
           <div style={{ marginTop: 10 }}>
@@ -461,8 +479,8 @@ function DebtCard({
         {/* «2 cuotas pagadas · quedan 24 cuotas» son dos formas de contar lo mismo
             y ocupan media línea: 2/26 lo dice de un vistazo, como cualquier
             contador. Cuando no se sabe cuántas quedan, no hay quebrado que valga. */}
-        {debt.leftCount != null
-          ? `${debt.paidCount}/${debt.paidCount + debt.leftCount} cuotas`
+        {leftCount != null
+          ? `${paidCount}/${paidCount + leftCount} cuotas`
           : debt.paidCount === 0
             ? 'Todavía no ha entrado ninguna cuota'
             : `${debt.paidCount} ${debt.paidCount === 1 ? 'cuota pagada' : 'cuotas pagadas'}`}

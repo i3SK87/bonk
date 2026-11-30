@@ -4604,6 +4604,13 @@ button.list-row:focus-visible {
   box-shadow: none;
 }
 
+/* Las que pagarías si te adelantaras hasta la cuota bajo el ratón: el mismo
+   verde, apagado, porque todavía no han salido de la cuenta. */
+.cuota.prevista {
+  background: color-mix(in srgb, var(--positive) 40%, var(--bg-sunken));
+  box-shadow: none;
+}
+
 /* Los cabos, redondeados como la barra de una pieza. */
 .cuota:first-child {
   border-top-left-radius: var(--radius-pill);
