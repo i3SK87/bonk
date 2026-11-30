@@ -2196,7 +2196,9 @@ try {
   equal('prever hasta la última descuenta la corta', JSON.stringify(preverCuotas(deudaPrevista, 4)), JSON.stringify({ paidCount: 6, paid: 175.5, left: 0 }))
   equal('no se prevén más de las que quedan', JSON.stringify(preverCuotas(deudaPrevista, 9)), JSON.stringify({ paidCount: 6, paid: 175.5, left: 0 }))
   equal('sin cuotas contadas no hay previsión', preverCuotas({ ...deudaPrevista, leftCount: null, left: null }, 1), null)
-  equal('con total a mano, lo que queda no baja de cero', JSON.stringify(preverCuotas({ ...deudaPrevista, left: 40, lastInstallment: null }, 2)), JSON.stringify({ paidCount: 4, paid: 120, left: 0 }))
+  equal('con total a mano, lo que queda no baja de cero', JSON.stringify(preverCuotas({ ...deudaPrevista, left: 40, lastInstallment: null }, 2)), JSON.stringify({ paidCount: 4, paid: 100, left: 0 }))
+  // El caso del PC: total a mano de 3225,33, 787,27 pagados y 21 cuotas de 128,32 por delante.
+  equal('lo pagado no pasa del total', JSON.stringify(preverCuotas({ paidCount: 5, paid: 787.27, left: 2438.06, leftCount: 21, installment: 128.32, lastInstallment: null }, 19)), JSON.stringify({ paidCount: 24, paid: 3225.33, left: 0 }))
   equal('los céntimos no se descuadran', JSON.stringify(preverCuotas({ paidCount: 0, paid: 0, left: 0.3, leftCount: 3, installment: 0.1, lastInstallment: null }, 2)), JSON.stringify({ paidCount: 2, paid: 0.2, left: 0.1 }))
   scheduled.changeInstallments(deHermano.id, {
     count: 3, amount: 5000, nextDate: '2027-01-31', freq: 'monthly'

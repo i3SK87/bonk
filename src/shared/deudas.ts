@@ -31,9 +31,13 @@ export function preverCuotas(
   const ultima = debt.lastInstallment ?? debt.installment
   const adelanto = n === debt.leftCount ? (n - 1) * debt.installment + ultima : n * debt.installment
   const centimos = (valor: number): number => Math.round(valor * 100) / 100
+  // Lo pagado sube lo mismo que baja lo que queda, ni un céntimo más: con un
+  // total puesto a mano, las cuotas pueden pasarse de él, y lo pagado acababa
+  // por encima del total («3225,35 € de 3225,33 €»).
+  const left = centimos(Math.max(0, debt.left - adelanto))
   return {
     paidCount: debt.paidCount + n,
-    paid: centimos(debt.paid + adelanto),
-    left: centimos(Math.max(0, debt.left - adelanto))
+    paid: centimos(debt.paid + (debt.left - left)),
+    left
   }
 }
