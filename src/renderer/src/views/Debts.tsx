@@ -18,9 +18,9 @@ import { CategoriaRapida } from '../components/CategoriaRapida'
 import { DateInput } from '../components/DateInput'
 import { formatMoney } from '@shared/money'
 import { findLender } from '@shared/lenders'
-import { formatDate, ultimaCuota } from '@shared/dates'
+import { formatDate, today, ultimaCuota } from '@shared/dates'
 import { mayuscula } from '@shared/text'
-import { preverCuotas, esperaPrevista } from '@shared/deudas'
+import { preverCuotas, esperaPrevista, textoEspera } from '@shared/deudas'
 import type { DebtInstallments, DebtProgress } from '@shared/types'
 
 /**
@@ -34,23 +34,6 @@ import type { DebtInstallments, DebtProgress } from '@shared/types'
  */
 
 const api = window.bonk
-
-/**
- * «faltan 8 meses», «faltan 12 días»: en la unidad en que se piensa la espera.
- *
- * Dos unidades y no tres. Las esperas largas se contaban en años —«faltan 2
- * años»— y un año es demasiado grueso para lo que se pregunta aquí: entre 18 y
- * 30 meses hay un año entero de diferencia y los dos salían como «2 años». En
- * meses siempre se sabe cuántas cuotas quedan, que es lo que se está mirando.
- * Los días, solo por debajo del mes, donde contar en meses sería redondear el
- * final a cero.
- */
-function espera(days: number): string {
-  if (days <= 0) return 'ya vencida'
-  if (days < 30) return `falta${days === 1 ? '' : 'n'} ${days} ${days === 1 ? 'día' : 'días'}`
-  const meses = Math.round(days / 30)
-  return `falta${meses === 1 ? '' : 'n'} ${meses} ${meses === 1 ? 'mes' : 'meses'}`
-}
 
 export function DebtsView(): ReactNode {
   const { settings, revision, fail, run, refresh } = useStore()
@@ -403,7 +386,11 @@ function DebtCard({
   // Y la espera, desde esa cuota hasta la última, como si hubieras llegado a
   // ella a su ritmo. Si es la última, no hay espera que decir, como en una
   // deuda terminada.
-  const daysLeft = prevision ? esperaPrevista(debt.leftDates, previstas) : debt.daysLeft
+  const espera = prevision
+    ? esperaPrevista(debt.leftDates, previstas)
+    : debt.endDate
+      ? textoEspera(today(), debt.endDate)
+      : null
 
   // La tarjeta entera abre el ajuste: dentro no hay ningún mando con el que
   // pelearse, que la barra de cuotas es dibujo.
@@ -470,6 +457,7 @@ function DebtCard({
           turno={turno}
           previstas={previstas}
           onPrever={(cuantas) => setPrevistas(cuantas ?? 0)}
+          fechas={debt.leftDates}
         />
       ) : (
         debt.percent != null && (
@@ -488,7 +476,7 @@ function DebtCard({
           : debt.paidCount === 0
             ? 'Todavía no ha entrado ninguna cuota'
             : `${debt.paidCount} ${debt.paidCount === 1 ? 'cuota pagada' : 'cuotas pagadas'}`}
-        {daysLeft != null && leftCount !== 0 ? ` · ${mayuscula(espera(daysLeft))}` : ''}
+        {espera != null && leftCount !== 0 ? ` · ${mayuscula(espera)}` : ''}
       </div>
     </div>
   )

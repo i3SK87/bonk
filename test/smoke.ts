@@ -40,7 +40,7 @@ import { porcentajeDePresupuesto, escalonDeAviso, repasoDePresupuesto, marcaDeAv
 import { esHalloween, esDiaDeNiebla } from '../src/shared/halloween'
 import { semanasDelMes, esDelMes, cabecerasDeSemana, esFinDeSemana } from '../src/shared/calendario'
 import { ordenTrasSoltar } from '../src/shared/recolocar'
-import { preverCuotas, esperaPrevista } from '../src/shared/deudas'
+import { preverCuotas, esperaPrevista, textoEspera } from '../src/shared/deudas'
 
 let passed = 0
 let failed = 0
@@ -2200,9 +2200,20 @@ try {
   // El caso del PC: total a mano de 3225,33, 787,27 pagados y 21 cuotas de 128,32 por delante.
   equal('lo pagado no pasa del total', JSON.stringify(preverCuotas({ paidCount: 5, paid: 787.27, left: 2438.06, leftCount: 21, installment: 128.32, lastInstallment: null }, 19)), JSON.stringify({ paidCount: 24, paid: 3225.33, left: 0 }))
   const fechasQuedan = ['2026-12-01', '2027-01-01', '2027-02-01', '2027-03-01']
-  equal('en la primera, falta desde ella hasta la última', esperaPrevista(fechasQuedan, 1), 90)
-  equal('en la penúltima, falta un mes', esperaPrevista(fechasQuedan, 3), 28)
+  equal('en la primera, falta desde ella hasta la última', esperaPrevista(fechasQuedan, 1), 'faltan 3 meses')
+  equal('en la penúltima, falta un mes aunque febrero tenga 28 días', esperaPrevista(fechasQuedan, 3), 'falta 1 mes')
   equal('en la última, no queda espera', esperaPrevista(fechasQuedan, 4), null)
+  // El caso de 4Geeks: la penúltima el 05/02/2027 y la última el 05/03/2027.
+  equal('del 5 de febrero al 5 de marzo, un mes', textoEspera('2027-02-05', '2027-03-05'), 'falta 1 mes')
+  equal('del 31 de enero al 28 de febrero, un mes', textoEspera('2027-01-31', '2027-02-28'), 'falta 1 mes')
+  equal('con menos de un mes, en días', textoEspera('2026-11-30', '2026-12-01'), 'falta 1 día')
+  equal('veinte días son días', textoEspera('2027-02-05', '2027-02-25'), 'faltan 20 días')
+  equal('un mes y medio redondea a dos', textoEspera('2026-12-01', '2027-01-17'), 'faltan 2 meses')
+  equal('un mes y poco se queda en uno', textoEspera('2026-12-01', '2027-01-10'), 'falta 1 mes')
+  equal('el PC hoy, 18 meses', textoEspera('2026-11-30', '2028-06-01'), 'faltan 18 meses')
+  equal('lo pasado ya ha vencido', textoEspera('2026-12-02', '2026-12-01'), 'ya vencida')
+  equal('y el mismo día también', textoEspera('2026-12-01', '2026-12-01'), 'ya vencida')
+  equal('cruzar el cambio de hora no descuadra los días', textoEspera('2027-03-20', '2027-04-10'), 'faltan 21 días')
   equal('sin previsión, no hay espera prevista', esperaPrevista(fechasQuedan, 0), null)
   equal('sin fechas, tampoco', esperaPrevista(null, 1), null)
   equal('los céntimos no se descuadran', JSON.stringify(preverCuotas({ paidCount: 0, paid: 0, left: 0.3, leftCount: 3, installment: 0.1, lastInstallment: null }, 2)), JSON.stringify({ paidCount: 2, paid: 0.2, left: 0.1 }))

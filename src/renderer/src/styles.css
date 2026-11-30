@@ -4584,10 +4584,27 @@ button.list-row:focus-visible {
 /* Tramos con una rendija entre ellos, como los bloques de una barra de vida:
    cada uno es una cuota, y de un vistazo se cuentan las que van. */
 .cuotas {
+  position: relative;
   display: flex;
   gap: 3px;
   margin-top: 10px;
   height: 9px;
+}
+
+/* El mes de la cuota bajo el ratón, encima de la barra: con el mismo aspecto
+   que el de los gráficos de Informes. */
+.cuota-globo {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  padding: 4px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 5;
 }
 
 .cuota {
@@ -4612,12 +4629,14 @@ button.list-row:focus-visible {
 }
 
 /* Los cabos, redondeados como la barra de una pieza. */
-.cuota:first-child {
+/* Por tipo y no por hijo: el globo del mes va dentro de la barra, detrás de las
+   cuotas, y con `last-child` la última perdía el cabo al pasar el ratón. */
+.cuota:first-of-type {
   border-top-left-radius: var(--radius-pill);
   border-bottom-left-radius: var(--radius-pill);
 }
 
-.cuota:last-child {
+.cuota:last-of-type {
   border-top-right-radius: var(--radius-pill);
   border-bottom-right-radius: var(--radius-pill);
 }

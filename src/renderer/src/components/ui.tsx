@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom'
 import { Icon, PALETTE, ICON_GROUPS, ICON_LABELS, ICON_SEARCH, normalizarBusqueda } from './Icon'
 import { formatMoney, parseAmount, currencySymbol, toMajor } from '@shared/money'
 import { keepNumericChars } from '@shared/numbers'
+import { formatMonth } from '@shared/dates'
 import { useStore } from '../lib/store'
 import { useEntrada } from '../lib/animaciones'
 
@@ -842,7 +843,8 @@ export function BarraCuotas({
   restantes,
   turno,
   previstas = 0,
-  onPrever
+  onPrever,
+  fechas
 }: {
   pagadas: number
   restantes: number
@@ -856,9 +858,16 @@ export function BarraCuotas({
    * orden—, y salir de la barra o pisar una pagada avisa con null.
    */
   onPrever?: (cuantas: number | null) => void
+  /**
+   * El día de cada cuota sin pagar, en orden. Con ellas, la cuota bajo el ratón
+   * dice encima de qué mes es: «Febrero de 2027».
+   */
+  fechas?: string[] | null
 }): ReactNode {
   // Las cuotas pagadas se encienden en cascada al asomar; ver `useEntrada`.
   const [entrada, estado] = useEntrada<HTMLDivElement>()
+  /** La cuota sin pagar bajo el ratón, con su centro y el ancho de la barra. */
+  const [globo, setGlobo] = useState<{ i: number; x: number; ancho: number } | null>(null)
   const total = pagadas + restantes
   if (total === 0) return null
 
@@ -885,13 +894,28 @@ export function BarraCuotas({
       onMouseMove={
         onPrever &&
         ((event) => {
-          const tramo = (event.target as HTMLElement).dataset.i
-          if (tramo === undefined) return
-          const i = Number(tramo)
+          const tramo = event.target as HTMLElement
+          if (tramo.dataset.i === undefined) return
+          const i = Number(tramo.dataset.i)
           onPrever(i < pagadas ? null : i - pagadas + 1)
+          setGlobo(
+            i < pagadas || !fechas?.[i - pagadas]
+              ? null
+              : {
+                  i,
+                  x: tramo.offsetLeft + tramo.offsetWidth / 2,
+                  ancho: event.currentTarget.offsetWidth
+                }
+          )
         })
       }
-      onMouseLeave={onPrever && (() => onPrever(null))}
+      onMouseLeave={
+        onPrever &&
+        (() => {
+          onPrever(null)
+          setGlobo(null)
+        })
+      }
     >
       {Array.from({ length: total }, (_, i) => (
         <span
@@ -903,6 +927,22 @@ export function BarraCuotas({
           style={i < pagadas ? ({ '--j': i } as CSSProperties) : undefined}
         />
       ))}
+      {/* Centrado sobre su cuota, salvo en los cabos, donde se arrima al borde
+          de la barra para no salirse de la tarjeta. */}
+      {globo && fechas?.[globo.i - pagadas] && (
+        <div
+          className="cuota-globo"
+          style={
+            globo.x < 70
+              ? { left: 0 }
+              : globo.x > globo.ancho - 70
+                ? { right: 0 }
+                : { left: globo.x, transform: 'translateX(-50%)' }
+          }
+        >
+          {formatMonth(fechas[globo.i - pagadas])}
+        </div>
+      )}
     </div>
   )
 }

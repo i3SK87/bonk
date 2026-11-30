@@ -7,6 +7,7 @@
  * nada; es echar la cuenta antes de decidir si adelantar.
  */
 import type { DebtProgress } from './types'
+import { addMonths } from './dates'
 
 export interface Prevision {
   paidCount: number
@@ -42,10 +43,48 @@ export function preverCuotas(
   }
 }
 
+/** Días de calendario de una fecha a otra, sin que el cambio de hora los descuadre. */
+function diasEntre(desde: string, hasta: string): number {
+  const dia = (iso: string): number => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return Date.UTC(y, m - 1, d)
+  }
+  return Math.round((dia(hasta) - dia(desde)) / 86400000)
+}
+
 /**
- * Los días que faltarían para acabar si hubieras llegado a la cuota número
- * `cuantas` de las que quedan, o null si con ella se acaba la deuda (o no se
- * sabe qué cuotas quedan).
+ * «faltan 8 meses», «faltan 12 días»: lo que va de `desde` a `hasta`, en la
+ * unidad en que se piensa la espera.
+ *
+ * Dos unidades y no tres. Las esperas largas se contaban en años —«faltan 2
+ * años»— y un año es demasiado grueso para lo que se pregunta aquí: entre 18 y
+ * 30 meses hay un año entero de diferencia y los dos salían como «2 años». En
+ * meses siempre se sabe cuántas cuotas quedan, que es lo que se está mirando.
+ * Los días, solo por debajo del mes, donde contar en meses sería redondear el
+ * final a cero.
+ *
+ * Los meses son de calendario, no tandas de 30 días: del 5 de febrero al 5 de
+ * marzo hay un mes aunque sean 28 días, y salía «faltan 28 días». Lo que sobra
+ * de los meses enteros redondea al mes más cercano, como antes.
+ */
+export function textoEspera(desde: string, hasta: string): string {
+  const dias = diasEntre(desde, hasta)
+  if (dias <= 0) return 'ya vencida'
+  // Los meses enteros: cuántos se pueden sumar a `desde` sin pasarse de `hasta`.
+  // Con `addMonths`, el 31 de enero más un mes es el 28 de febrero: un mes.
+  const [ya, ma] = desde.split('-').map(Number)
+  const [yb, mb] = hasta.split('-').map(Number)
+  let enteros = (yb - ya) * 12 + (mb - ma)
+  while (enteros > 0 && addMonths(desde, enteros) > hasta) enteros--
+  if (enteros === 0) return `falta${dias === 1 ? '' : 'n'} ${dias} ${dias === 1 ? 'día' : 'días'}`
+  const meses = enteros + (diasEntre(addMonths(desde, enteros), hasta) >= 15 ? 1 : 0)
+  return `falta${meses === 1 ? '' : 'n'} ${meses} ${meses === 1 ? 'mes' : 'meses'}`
+}
+
+/**
+ * Lo que faltaría para acabar si hubieras llegado a la cuota número `cuantas`
+ * de las que quedan, o null si con ella se acaba la deuda (o no se sabe qué
+ * cuotas quedan).
  *
  * A su ritmo, no pagándolas hoy: la cuenta empieza el día de esa cuota y llega
  * hasta el de la última. Con el ratón en la penúltima de una mensual, falta un
@@ -53,10 +92,9 @@ export function preverCuotas(
  * hoy, las que quedan caerían en las fechas de las próximas y saldría «falta
  * un día», que es cierto pero no es lo que se pregunta.
  */
-export function esperaPrevista(leftDates: string[] | null, cuantas: number): number | null {
+export function esperaPrevista(leftDates: string[] | null, cuantas: number): string | null {
   if (!leftDates) return null
   const n = Math.floor(cuantas)
   if (n < 1 || n >= leftDates.length) return null
-  const dia = (iso: string): number => Date.parse(`${iso}T00:00:00`)
-  return Math.round((dia(leftDates[leftDates.length - 1]) - dia(leftDates[n - 1])) / 86400000)
+  return textoEspera(leftDates[n - 1], leftDates[leftDates.length - 1])
 }
