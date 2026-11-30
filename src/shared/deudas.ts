@@ -43,15 +43,20 @@ export function preverCuotas(
 }
 
 /**
- * El día de la última cuota que quedaría tras adelantar `cuantas`, o null si
- * con ellas se acaba la deuda (o no se sabe qué cuotas quedan).
+ * Los días que faltarían para acabar si hubieras llegado a la cuota número
+ * `cuantas` de las que quedan, o null si con ella se acaba la deuda (o no se
+ * sabe qué cuotas quedan).
  *
- * Al adelantar, las que quedan se cobran en sus fechas de siempre, empezando
- * por la próxima: si quedaban 21 y adelantas 19, las dos que faltan caen donde
- * caían la primera y la segunda.
+ * A su ritmo, no pagándolas hoy: la cuenta empieza el día de esa cuota y llega
+ * hasta el de la última. Con el ratón en la penúltima de una mensual, falta un
+ * mes, que es lo que se lee como «cuánto me quedaría desde ahí». Pagándolas
+ * hoy, las que quedan caerían en las fechas de las próximas y saldría «falta
+ * un día», que es cierto pero no es lo que se pregunta.
  */
-export function finPrevisto(leftDates: string[] | null, cuantas: number): string | null {
+export function esperaPrevista(leftDates: string[] | null, cuantas: number): number | null {
   if (!leftDates) return null
-  const quedan = leftDates.length - Math.max(0, Math.floor(cuantas))
-  return quedan > 0 ? leftDates[quedan - 1] : null
+  const n = Math.floor(cuantas)
+  if (n < 1 || n >= leftDates.length) return null
+  const dia = (iso: string): number => Date.parse(`${iso}T00:00:00`)
+  return Math.round((dia(leftDates[leftDates.length - 1]) - dia(leftDates[n - 1])) / 86400000)
 }
