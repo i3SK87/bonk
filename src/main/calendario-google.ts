@@ -21,7 +21,7 @@ import type { EstadoCalendario } from '@shared/types'
  *
  * Es para que el móvil avise de los cargos con el PC apagado: los avisos de
  * Windows solo salen con BONK abierta, y los de Google los dispara Google.
- * BONK sube un mes por delante cada vez que puede y Google se encarga del
+ * BONK sube un año por delante cada vez que puede y Google se encarga del
  * resto.
  *
  * El permiso es el más corto que hay, `calendar.app.created`: deja crear
@@ -500,7 +500,7 @@ export async function desconectarCalendario(): Promise<EstadoCalendario> {
  * Arranca la copia: una pasada al poco de abrir, otra cada media hora y otra al
  * volver de suspender.
  *
- * La de cada media hora es la que hace avanzar el mes vista: un cargo que entra
+ * La de cada media hora es la que hace avanzar el año vista: un cargo que entra
  * hoy en los treinta días se sube en la siguiente, sin esperar a que se toque
  * nada.
  */

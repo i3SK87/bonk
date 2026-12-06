@@ -4284,14 +4284,14 @@ try {
         vuelta({ date: '2026-12-06', status: 'done' }),
         vuelta({ date: '2026-12-08' }),
         vuelta({ date: '2026-12-08' }),
-        vuelta({ date: '2027-01-05' }),
-        vuelta({ date: '2027-01-06' })
+        vuelta({ date: '2027-12-06' }),
+        vuelta({ date: '2027-12-07' })
       ],
       hoyC,
       'Europe/Madrid'
     )
-    equal('suben de hoy a un mes vista, sin lo pasado ni repetidos',
-      deseados.map((e) => e.start.dateTime.slice(0, 10)).join(' '), '2026-12-06 2026-12-08 2027-01-05')
+    equal('suben de hoy a un año vista, sin lo pasado ni repetidos',
+      deseados.map((e) => e.start.dateTime.slice(0, 10)).join(' '), '2026-12-06 2026-12-08 2027-12-06')
 
     const firma = (fecha: string): string =>
       deseados.find((e) => e.start.dateTime.startsWith(fecha))!.extendedProperties.private.firma
@@ -4306,7 +4306,7 @@ try {
       ],
       hoyC
     )
-    equal('se crea lo que falta', cambios.crear.map((e) => e.id).join(' '), idDeEvento(7, '2027-01-05'))
+    equal('se crea lo que falta', cambios.crear.map((e) => e.id).join(' '), idDeEvento(7, '2027-12-06'))
     equal('se reescribe lo que cambió', cambios.cambiar.map((e) => e.id).join(' '), idDeEvento(7, '2026-12-08'))
     equal('y se quita lo de BONK que sobra de hoy en adelante, ni lo pasado ni lo ajeno',
       cambios.borrar.join(' '), idDeEvento(7, '2026-12-20'))

@@ -9,14 +9,20 @@ import type { ScheduledOccurrence } from './types'
  * Lo que se busca es que el móvil avise de los cargos aunque el PC esté
  * apagado. Los avisos los dispara Google, así que basta con que los eventos ya
  * estén allí, con sus recordatorios puestos, antes de que el PC se apague: por
- * eso se sube un mes por delante y no solo lo de mañana.
+ * eso se sube un año por delante y no solo lo de mañana.
  *
  * Aquí está la parte que no habla con nadie: qué se sube, con qué título y qué
  * sobra. La red está en `src/main/calendario-google.ts`.
  */
 
-/** Cuántos días por delante se suben, contando hoy. Un mes vista. */
-export const DIAS_POR_DELANTE = 30
+/**
+ * Cuántos días por delante se suben, contando hoy: un año.
+ *
+ * Empezó en un mes. Se alargó porque ese calendario no tiene otra cosa que los
+ * cargos, así que no estorban a nada, y con un año basta abrir BONK una vez al
+ * año para que no se quede ningún aviso sin subir.
+ */
+export const DIAS_POR_DELANTE = 365
 
 /**
  * La hora del evento, que es también la del aviso del mismo día.
@@ -127,7 +133,7 @@ export function eventoDeOcurrencia(o: ScheduledOccurrence, zona: string): Evento
 }
 
 /**
- * Lo que tiene que haber en el calendario: de hoy a un mes vista.
+ * Lo que tiene que haber en el calendario: de hoy a un año vista.
  *
  * Lo vencido sin registrar no se sube: ya pasó y no hay de qué avisar. Lo de
  * hoy sí, aunque ya se haya registrado de madrugada: es justo el aviso de las

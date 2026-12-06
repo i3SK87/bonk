@@ -560,7 +560,7 @@ export interface EstadoCalendario {
    * navegador.
    */
   fase: 'sin-credenciales' | 'desconectado' | 'conectando' | 'sincronizando' | 'al-dia' | 'error'
-  /** Cuántos cargos hay en el calendario de hoy a un mes vista. */
+  /** Cuántos cargos hay en el calendario de hoy a un año vista. */
   eventos: number
   /** Cuándo quedó al día por última vez, en ISO. */
   sincronizadoEn: string | null

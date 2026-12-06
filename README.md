@@ -74,7 +74,7 @@ carpeta y exportarlo todo a CSV para verlo en Excel.
 Para llevarte los datos a otro ordenador, copia esa carpeta entera.
 
 **Google Calendar.** Si lo conectas en **Ajustes ▸ General**, BONK copia las
-programadas del próximo mes —nombre, importe, cuenta y día— a un calendario
+programadas del próximo año —nombre, importe, cuenta y día— a un calendario
 «BONK» de tu cuenta de Google, para que el móvil te avise de los cargos aunque el
 ordenador esté apagado. Es todo lo que sale: el permiso que pide solo le deja
 tocar los calendarios que crea él, no los tuyos. «Desconectar», en el mismo

@@ -51,17 +51,17 @@ function contarCalendario(estado: EstadoCalendario): string {
     case 'conectando':
       return 'Acepta el permiso en el navegador; si no se ha abierto, copia el enlace y pégalo en él. Google dirá que la aplicación no está verificada: es la tuya, pulsa «Continuar».'
     case 'sincronizando':
-      return 'Subiendo los cargos del próximo mes…'
+      return 'Subiendo los cargos del próximo año…'
     case 'error':
       return estado.mensaje ?? 'No se pudo poner al día.'
     case 'al-dia':
       return estado.sincronizadoEn
-        ? `${estado.eventos} ${estado.eventos === 1 ? 'cargo' : 'cargos'} de aquí a un mes en el calendario «BONK». Al día ${cuando(estado.sincronizadoEn)}.`
+        ? `${estado.eventos} ${estado.eventos === 1 ? 'cargo' : 'cargos'} de aquí a un año en el calendario «BONK». Al día ${cuando(estado.sincronizadoEn)}.`
         : 'Conectado. Se pone al día en unos segundos.'
     default:
       return (
         estado.mensaje ??
-        'Sube las programadas del próximo mes a un calendario «BONK» de tu Google, con aviso la víspera a las 20:00 y el mismo día a las 8:00. Llegan al móvil aunque el PC esté apagado.'
+        'Sube las programadas del próximo año a un calendario «BONK» de tu Google, con aviso la víspera a las 20:00 y el mismo día a las 8:00. Llegan al móvil aunque el PC esté apagado.'
       )
   }
 }
