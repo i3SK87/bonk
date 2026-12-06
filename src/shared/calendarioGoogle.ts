@@ -198,3 +198,40 @@ export function cambiosPendientes(
     .map((e) => e.id)
   return { crear, cambiar, borrar }
 }
+
+/** Cuánto tarda en sonar el aviso de prueba: lo justo para que llegue al móvil. */
+export const MINUTOS_PRUEBA = 3
+
+/**
+ * El cargo de prueba de «Probar en el móvil».
+ *
+ * Tiene la misma forma que uno de verdad —título con importe, la cuenta en la
+ * descripción—, para ver cómo llega, pero suena a los pocos minutos con un solo
+ * aviso, el del minuto cero. No lleva la marca de BONK: así ninguna pasada lo
+ * toma por un cargo que sobra y lo quita antes de que suene. Lo borra quien lo
+ * crea, pasado un rato.
+ */
+export function eventoDePrueba(ahora: Date): {
+  id: string
+  summary: string
+  description: string
+  start: { dateTime: string }
+  end: { dateTime: string }
+  transparency: 'transparent'
+  reminders: { useDefault: false; overrides: Array<{ method: 'popup'; minutes: number }> }
+} {
+  const inicio = new Date(ahora)
+  inicio.setSeconds(0, 0)
+  inicio.setMinutes(inicio.getMinutes() + MINUTOS_PRUEBA)
+  const fin = new Date(inicio.getTime() + DURACION_MIN * 60_000)
+  return {
+    // Base 32 da cifras y letras de la «a» a la «v», que es justo lo que admite Google.
+    id: `${MARCA}prueba${ahora.getTime().toString(32)}`,
+    summary: `Prueba de BONK · −${formatMoney(100, 'EUR')}`,
+    description: 'Aviso de prueba desde Ajustes de BONK. Se borra solo.',
+    start: { dateTime: inicio.toISOString() },
+    end: { dateTime: fin.toISOString() },
+    transparency: 'transparent',
+    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 0 }] }
+  }
+}

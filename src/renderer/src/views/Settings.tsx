@@ -209,6 +209,15 @@ export function SettingsView(): ReactNode {
                 >
                   Sincronizar ahora
                 </button>
+                <button
+                  className="btn small"
+                  onClick={async () => {
+                    const hora = await run(() => api.calendario.probar())
+                    if (hora) toast(`Aviso de prueba en el móvil a las ${hora}`, 'success')
+                  }}
+                >
+                  Probar en el móvil
+                </button>
                 <button className="btn small" onClick={() => run(() => api.calendario.desconectar())}>
                   Desconectar
                 </button>

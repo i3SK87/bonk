@@ -23,6 +23,7 @@ import {
   desconectarCalendario,
   estadoCalendario,
   pedirSincronizacion,
+  probarEnElMovil,
   sincronizarCalendario
 } from './calendario-google'
 import {
@@ -103,7 +104,8 @@ const AVISAN_APARTE = new Set([
   // Hablar con Google no mueve ni un céntimo.
   'calendario:conectar',
   'calendario:sincronizar',
-  'calendario:desconectar'
+  'calendario:desconectar',
+  'calendario:probar'
 ])
 
 /** El aviso al widget se agrupa: guardar algo dispara varias llamadas seguidas. */
@@ -501,6 +503,7 @@ export function registerIpc(
   handle('calendario:conectar', () => conectarCalendario())
   handle('calendario:sincronizar', () => sincronizarCalendario())
   handle('calendario:desconectar', () => desconectarCalendario())
+  handle('calendario:probar', () => probarEnElMovil())
 
   handle('db:clearTransactions', () => csv.clearTransactions())
 }

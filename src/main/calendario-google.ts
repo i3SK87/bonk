@@ -10,6 +10,7 @@ import { addDays, today } from '@shared/dates'
 import {
   DIAS_POR_DELANTE,
   cambiosPendientes,
+  eventoDePrueba,
   eventosDeseados,
   type EventoDeCalendario,
   type EventoSubido
@@ -469,6 +470,30 @@ export async function conectarCalendario(): Promise<EstadoCalendario> {
     return estado
   }
   return sincronizarCalendario()
+}
+
+/**
+ * «Probar en el móvil»: un cargo de prueba que suena a los pocos minutos.
+ *
+ * Es el «Probar el aviso» de Windows, para el otro lado: sin esto, saber cómo
+ * llega el aviso al móvil era esperar al primer cargo. Se borra solo a los diez
+ * minutos; si BONK se cierra antes, se queda en el calendario como un evento ya
+ * pasado, que no vuelve a sonar.
+ *
+ * Devuelve la hora a la que sonará, «10:42».
+ */
+export async function probarEnElMovil(): Promise<string> {
+  const guardado = leerGuardado()
+  if (!guardado) throw new Error('BONK no está conectado con Google Calendar.')
+  const calendarId = await calendario(guardado)
+  const evento = eventoDePrueba(new Date())
+  const base = `/calendars/${encodeURIComponent(calendarId)}/events`
+  await google('POST', base, evento)
+  registrar('calendario', `Aviso de prueba puesto para las ${evento.start.dateTime}.`)
+  setTimeout(() => {
+    google('DELETE', `${base}/${evento.id}`).catch((error) => registrarFallo('calendario', error))
+  }, 10 * 60_000)
+  return new Date(evento.start.dateTime).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
 }
 
 /**

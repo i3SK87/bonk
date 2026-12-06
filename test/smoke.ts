@@ -41,7 +41,7 @@ import { esHalloween, esDiaDeNiebla } from '../src/shared/halloween'
 import { semanasDelMes, esDelMes, cabecerasDeSemana, esFinDeSemana } from '../src/shared/calendario'
 import { ordenTrasSoltar } from '../src/shared/recolocar'
 import { preverCuotas, esperaPrevista, textoEspera } from '../src/shared/deudas'
-import { idDeEvento, eventoDeOcurrencia, eventosDeseados, cambiosPendientes } from '../src/shared/calendarioGoogle'
+import { idDeEvento, eventoDeOcurrencia, eventosDeseados, cambiosPendientes, eventoDePrueba } from '../src/shared/calendarioGoogle'
 import type { ScheduledOccurrence } from '../src/shared/types'
 
 let passed = 0
@@ -4310,6 +4310,12 @@ try {
     equal('se reescribe lo que cambió', cambios.cambiar.map((e) => e.id).join(' '), idDeEvento(7, '2026-12-08'))
     equal('y se quita lo de BONK que sobra de hoy en adelante, ni lo pasado ni lo ajeno',
       cambios.borrar.join(' '), idDeEvento(7, '2026-12-20'))
+
+    const prueba = eventoDePrueba(new Date('2026-12-06T09:41:27Z'))
+    check('el id de la prueba también es de los que admite Google', /^[a-v0-9]{5,1024}$/.test(prueba.id), prueba.id)
+    equal('la prueba suena a los tres minutos, en minuto redondo', prueba.start.dateTime, '2026-12-06T09:44:00.000Z')
+    equal('con un solo aviso, el del minuto cero', prueba.reminders.overrides.map((r) => r.minutes).join(','), '0')
+    check('y tiene la forma de un cargo de verdad', prueba.summary.startsWith('Prueba de BONK · −1,00'), prueba.summary)
   }
 } finally {
   closeDatabase()

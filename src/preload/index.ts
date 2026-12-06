@@ -246,7 +246,9 @@ const api = {
     /** Abre el navegador para dar permiso y, al volver, sube el mes. */
     conectar: () => call<EstadoCalendario>('calendario:conectar'),
     sincronizar: () => call<EstadoCalendario>('calendario:sincronizar'),
-    desconectar: () => call<EstadoCalendario>('calendario:desconectar')
+    desconectar: () => call<EstadoCalendario>('calendario:desconectar'),
+    /** Pone un cargo de prueba que suena en el móvil en unos minutos. Devuelve la hora. */
+    probar: () => call<string>('calendario:probar')
   },
   notifications: {
     test: () => call<boolean>('notifications:test'),
