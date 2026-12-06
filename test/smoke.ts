@@ -41,6 +41,8 @@ import { esHalloween, esDiaDeNiebla } from '../src/shared/halloween'
 import { semanasDelMes, esDelMes, cabecerasDeSemana, esFinDeSemana } from '../src/shared/calendario'
 import { ordenTrasSoltar } from '../src/shared/recolocar'
 import { preverCuotas, esperaPrevista, textoEspera } from '../src/shared/deudas'
+import { idDeEvento, eventoDeOcurrencia, eventosDeseados, cambiosPendientes } from '../src/shared/calendarioGoogle'
+import type { ScheduledOccurrence } from '../src/shared/types'
 
 let passed = 0
 let failed = 0
@@ -4223,6 +4225,91 @@ try {
     }
     check('no se arrastra a un día que no ha llegado', rechazoFuturo.includes('aún no ha llegado'), rechazoFuturo)
     equal('y sigue en su día', transactions.getTransaction(delTreintaYUno.id)!.date, '2026-01-31')
+  }
+
+  section('Google Calendar: las programadas como eventos')
+  {
+    const vuelta = (patch: Partial<ScheduledOccurrence>): ScheduledOccurrence => ({
+      scheduledId: 7,
+      date: '2026-12-08',
+      type: 'expense',
+      amount: 2178,
+      amountTo: null,
+      amountInBase: -2178,
+      accountId: 1,
+      accountCurrency: 'EUR',
+      accountName: 'Principal',
+      toAccountId: null,
+      toAccountName: null,
+      categoryName: 'Suscripciones',
+      categoryIcon: null,
+      categoryColor: null,
+      name: 'Claude',
+      payee: null,
+      note: null,
+      refundForScheduledId: null,
+      savedFromScheduledId: null,
+      isNext: true,
+      status: 'pending',
+      transactionId: null,
+      ...patch
+    })
+    const id = idDeEvento(7, '2026-12-08')
+    equal('el id sale de la programada y el día', id, 'bonk7d20261208')
+    check('y solo lleva lo que Google admite (a-v y cifras)', /^[a-v0-9]{5,1024}$/.test(id), id)
+
+    const ev = eventoDeOcurrencia(vuelta({}), 'Europe/Madrid')
+    check('el título lleva nombre e importe con signo', ev.summary.startsWith('Claude · −21,78'), ev.summary)
+    equal('el evento es a las ocho del día del cargo', ev.start.dateTime, '2026-12-08T08:00:00')
+    equal('con la zona del equipo', ev.start.timeZone, 'Europe/Madrid')
+    equal('avisa a las ocho y doce horas antes (20:00 de la víspera)',
+      ev.reminders.overrides.map((r) => r.minutes).join(','), '0,720')
+    check('no ocupa la agenda', ev.transparency === 'transparent')
+    check('un ingreso suma', eventoDeOcurrencia(vuelta({ type: 'income', name: 'Nómina' }), 'Europe/Madrid').summary.includes('+'))
+    const traspaso = eventoDeOcurrencia(
+      vuelta({ type: 'transfer', name: 'Ahorro', toAccountName: 'Hucha' }), 'Europe/Madrid')
+    check('un traspaso no lleva signo', !/[−+]/.test(traspaso.summary), traspaso.summary)
+    check('y dice de dónde a dónde', traspaso.description.startsWith('De Principal a Hucha'), traspaso.description)
+    equal('la misma vuelta da la misma firma',
+      eventoDeOcurrencia(vuelta({}), 'Europe/Madrid').extendedProperties.private.firma, ev.extendedProperties.private.firma)
+    check('y otro importe, otra',
+      eventoDeOcurrencia(vuelta({ amount: 2400 }), 'Europe/Madrid').extendedProperties.private.firma !==
+        ev.extendedProperties.private.firma)
+
+    const hoyC = '2026-12-06'
+    const deseados = eventosDeseados(
+      [
+        vuelta({ date: '2026-12-01', status: 'missed' }),
+        vuelta({ date: '2026-12-05', status: 'done' }),
+        vuelta({ date: '2026-12-06', status: 'done' }),
+        vuelta({ date: '2026-12-08' }),
+        vuelta({ date: '2026-12-08' }),
+        vuelta({ date: '2027-01-05' }),
+        vuelta({ date: '2027-01-06' })
+      ],
+      hoyC,
+      'Europe/Madrid'
+    )
+    equal('suben de hoy a un mes vista, sin lo pasado ni repetidos',
+      deseados.map((e) => e.start.dateTime.slice(0, 10)).join(' '), '2026-12-06 2026-12-08 2027-01-05')
+
+    const firma = (fecha: string): string =>
+      deseados.find((e) => e.start.dateTime.startsWith(fecha))!.extendedProperties.private.firma
+    const cambios = cambiosPendientes(
+      deseados,
+      [
+        { id: idDeEvento(7, '2026-12-06'), firma: firma('2026-12-06'), fecha: '2026-12-06' },
+        { id: idDeEvento(7, '2026-12-08'), firma: 'vieja', fecha: '2026-12-08' },
+        { id: idDeEvento(7, '2026-12-20'), firma: 'x', fecha: '2026-12-20' },
+        { id: idDeEvento(7, '2026-12-02'), firma: 'x', fecha: '2026-12-02' },
+        { id: 'apuntadoamano', firma: null, fecha: '2026-12-10' }
+      ],
+      hoyC
+    )
+    equal('se crea lo que falta', cambios.crear.map((e) => e.id).join(' '), idDeEvento(7, '2027-01-05'))
+    equal('se reescribe lo que cambió', cambios.cambiar.map((e) => e.id).join(' '), idDeEvento(7, '2026-12-08'))
+    equal('y se quita lo de BONK que sobra de hoy en adelante, ni lo pasado ni lo ajeno',
+      cambios.borrar.join(' '), idDeEvento(7, '2026-12-20'))
   }
 } finally {
   closeDatabase()

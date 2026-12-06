@@ -4,8 +4,9 @@ import { Icon } from '../components/Icon'
 import { Field, Checkbox, Confirm, Segmented, Avatar } from '../components/ui'
 import { ImportModal, type OrigenCsv } from '../components/ImportCsv'
 import { useActualizacion } from '../lib/actualizacion'
+import { useCalendario } from '../lib/calendario'
 import { today, formatDate } from '@shared/dates'
-import type { EstadoActualizacion, Palette, ThemeMode, WidgetAnchor } from '@shared/types'
+import type { EstadoActualizacion, EstadoCalendario, Palette, ThemeMode, WidgetAnchor } from '@shared/types'
 
 /** «hoy a las 14:32», o con la fecha escrita si fue otro día. */
 function cuando(iso: string): string {
@@ -39,6 +40,29 @@ function contarActualizacion(estado: EstadoActualizacion): string {
       return estado.comprobadaEn
         ? `Estás en la última versión. Comprobado ${cuando(estado.comprobadaEn)}.`
         : 'Todavía no se ha mirado desde que se abrió la aplicación.'
+  }
+}
+
+/** En qué anda la copia de Google Calendar, en una frase. */
+function contarCalendario(estado: EstadoCalendario): string {
+  switch (estado.fase) {
+    case 'sin-credenciales':
+      return 'Falta el archivo «google-oauth.json» en la carpeta de datos, con el cliente de Google Cloud.'
+    case 'conectando':
+      return 'Acepta el permiso en el navegador; si no se ha abierto, copia el enlace y pégalo en él. Google dirá que la aplicación no está verificada: es la tuya, pulsa «Continuar».'
+    case 'sincronizando':
+      return 'Subiendo los cargos del próximo mes…'
+    case 'error':
+      return estado.mensaje ?? 'No se pudo poner al día.'
+    case 'al-dia':
+      return estado.sincronizadoEn
+        ? `${estado.eventos} ${estado.eventos === 1 ? 'cargo' : 'cargos'} de aquí a un mes en el calendario «BONK». Al día ${cuando(estado.sincronizadoEn)}.`
+        : 'Conectado. Se pone al día en unos segundos.'
+    default:
+      return (
+        estado.mensaje ??
+        'Sube las programadas del próximo mes a un calendario «BONK» de tu Google, con aviso la víspera a las 20:00 y el mismo día a las 8:00. Llegan al móvil aunque el PC esté apagado.'
+      )
   }
 }
 
@@ -94,6 +118,9 @@ export function SettingsView(): ReactNode {
   const [confirmClear, setConfirmClear] = useState(false)
   const [reiniciando, setReiniciando] = useState(false)
   const actualizacion = useActualizacion()
+  const calendario = useCalendario()
+  const calendarioConectado =
+    calendario.fase === 'al-dia' || calendario.fase === 'sincronizando' || calendario.fase === 'error'
 
   useEffect(() => {
     api.db.info().then(setInfo).catch(fail('los datos de la aplicación'))
@@ -163,6 +190,49 @@ export function SettingsView(): ReactNode {
               <Icon name="alert" size={15} />
               Probar el aviso
             </button>
+          </div>
+
+          <div className="divider" />
+
+          <div className="row">
+            <div style={{ maxWidth: 460 }}>
+              <strong className="small">Google Calendar</strong>
+              <div className="small muted">{contarCalendario(calendario)}</div>
+            </div>
+            <div className="spacer" />
+            {calendarioConectado ? (
+              <>
+                <button
+                  className="btn small"
+                  disabled={calendario.fase === 'sincronizando'}
+                  onClick={() => run(() => api.calendario.sincronizar())}
+                >
+                  Sincronizar ahora
+                </button>
+                <button className="btn small" onClick={() => run(() => api.calendario.desconectar())}>
+                  Desconectar
+                </button>
+              </>
+            ) : calendario.fase === 'conectando' && calendario.enlace ? (
+              <button
+                className="btn small"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(calendario.enlace ?? '')
+                  toast('Enlace copiado: pégalo en el navegador', 'success')
+                }}
+              >
+                Copiar enlace
+              </button>
+            ) : calendario.fase !== 'sin-credenciales' ? (
+              <button
+                className="btn small"
+                disabled={calendario.fase === 'conectando'}
+                onClick={() => run(() => api.calendario.conectar())}
+              >
+                <Icon name="calendar" size={15} />
+                Conectar
+              </button>
+            ) : null}
           </div>
         </div>
       </div>
@@ -423,7 +493,7 @@ export function SettingsView(): ReactNode {
               checked={settings.buscarActualizaciones}
               onChange={(value) => updateSettings({ buscarActualizaciones: value })}
               label="Buscar versiones nuevas"
-              hint="Al abrir. Es lo único que hace BONK por internet; apagado no se conecta a nada."
+              hint="Al abrir. Apagado no busca nada; lo otro que BONK hace por internet es Google Calendar, si lo conectas."
             />
 
             <div className="row">

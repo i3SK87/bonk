@@ -545,6 +545,36 @@ export interface EstadoActualizacion {
   mensaje: string | null
 }
 
+/**
+ * En qué anda la copia de las programadas en Google Calendar.
+ *
+ * Como el actualizador: el estado bueno es el del proceso principal, que es
+ * quien habla con Google, y la ventana se lo pregunta al montar y lo escucha
+ * después.
+ */
+export interface EstadoCalendario {
+  /**
+   * «sin-credenciales», falta `google-oauth.json` en la carpeta de datos y no
+   * hay con qué pedir permiso; «desconectado», lo hay pero nadie ha dado
+   * permiso todavía (o se quitó); «conectando», esperando a que se acepte en el
+   * navegador.
+   */
+  fase: 'sin-credenciales' | 'desconectado' | 'conectando' | 'sincronizando' | 'al-dia' | 'error'
+  /** Cuántos cargos hay en el calendario de hoy a un mes vista. */
+  eventos: number
+  /** Cuándo quedó al día por última vez, en ISO. */
+  sincronizadoEn: string | null
+  /** El fallo, si lo hubo, en palabras de persona. */
+  mensaje: string | null
+  /**
+   * La dirección de la pantalla de permiso de Google, mientras se espera.
+   *
+   * BONK la abre sola en el navegador, pero Dia no abre direcciones que le
+   * llegan de fuera si ya está abierto: así queda a mano para copiarla.
+   */
+  enlace: string | null
+}
+
 /** Lo que se cuenta al saldar una deuda: cuántas cuotas, cuánto y desde cuándo. */
 export interface Settlement {
   id: number

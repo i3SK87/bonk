@@ -18,6 +18,7 @@ import type {
   Frequency,
   ScheduledView,
   EstadoActualizacion,
+  EstadoCalendario,
   Settings,
   TransactionFilter,
   TransactionInput,
@@ -211,6 +212,8 @@ const api = {
         | 'presupuesto:pasado'
         // Cada paso del actualizador: encontrada, descargando, lista.
         | 'updates:changed'
+        // Cada paso de la copia en Google Calendar.
+        | 'calendario:changed'
         // Solo le llega al widget: es como se entera de que ha cambiado la
         // paleta, el tema o qué cuentas tiene que enseñar.
         | 'settings:changed',
@@ -237,6 +240,13 @@ const api = {
     descargar: () => call<boolean>('updates:descargar'),
     /** Cierra y vuelve a abrir ya actualizada. Devuelve false si no había nada listo. */
     instalar: () => call<boolean>('updates:instalar')
+  },
+  calendario: {
+    estado: () => call<EstadoCalendario>('calendario:estado'),
+    /** Abre el navegador para dar permiso y, al volver, sube el mes. */
+    conectar: () => call<EstadoCalendario>('calendario:conectar'),
+    sincronizar: () => call<EstadoCalendario>('calendario:sincronizar'),
+    desconectar: () => call<EstadoCalendario>('calendario:desconectar')
   },
   notifications: {
     test: () => call<boolean>('notifications:test'),

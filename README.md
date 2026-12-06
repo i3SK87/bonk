@@ -4,8 +4,9 @@ Una aplicación de escritorio para llevar las cuentas de casa en Windows: en qu�
 se va el dinero, qué recibos vienen, cuánto se ha ahorrado.
 
 **Todo se queda en tu ordenador.** No hay cuenta que crear, ni nube, ni registro:
-los datos viven en un archivo dentro de tu equipo y la aplicación no se conecta a
-internet en ningún momento.
+los datos viven en un archivo dentro de tu equipo. Solo sale a internet para
+buscar versiones nuevas y, si tú lo conectas, para copiar las programadas a tu
+Google Calendar.
 
 ---
 
@@ -71,6 +72,13 @@ Desde **Ajustes ▸ Datos** puedes hacer una copia cuando quieras, abrir esa
 carpeta y exportarlo todo a CSV para verlo en Excel.
 
 Para llevarte los datos a otro ordenador, copia esa carpeta entera.
+
+**Google Calendar.** Si lo conectas en **Ajustes ▸ General**, BONK copia las
+programadas del próximo mes —nombre, importe, cuenta y día— a un calendario
+«BONK» de tu cuenta de Google, para que el móvil te avise de los cargos aunque el
+ordenador esté apagado. Es todo lo que sale: el permiso que pide solo le deja
+tocar los calendarios que crea él, no los tuyos. «Desconectar», en el mismo
+sitio, retira ese permiso; el calendario se queda en Google hasta que lo borres.
 
 ---
 

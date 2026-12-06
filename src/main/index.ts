@@ -10,6 +10,7 @@ import { startBackgroundWork, anunciarApartados } from './reminders'
 import { registrar, registrarFallo } from './registro'
 import { createWidget, destroyWidget, sincronizarWidget, widgetWindow } from './widget'
 import { iniciarActualizaciones } from './updates'
+import { iniciarCalendario } from './calendario-google'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -266,6 +267,8 @@ if (!app.requestSingleInstanceLock()) {
     iniciarActualizaciones((estado) =>
       mainWindow?.webContents.send('updates:changed', estado)
     )
+    // La copia en Google Calendar, si está conectada: lo mismo, a su ritmo.
+    iniciarCalendario((estado) => mainWindow?.webContents.send('calendario:changed', estado))
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

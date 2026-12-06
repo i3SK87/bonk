@@ -19,6 +19,13 @@ import {
   instalarActualizacion
 } from './updates'
 import {
+  conectarCalendario,
+  desconectarCalendario,
+  estadoCalendario,
+  pedirSincronizacion,
+  sincronizarCalendario
+} from './calendario-google'
+import {
   sendTestNotification,
   setCategoryIcons,
   announceSettlements,
@@ -69,6 +76,7 @@ const SOLO_LEEN = new Set([
   'reports:ahorrado',
   'csv:pick',
   'updates:estado',
+  'calendario:estado',
   // Preguntar por una versión nueva no toca ni un dato: el widget no tiene de
   // qué enterarse.
   'updates:buscar',
@@ -90,7 +98,13 @@ const SOLO_LEEN = new Set([
  * Enterarse sí tiene que enterarse, y de eso ya se encarga `settings:changed`,
  * que el widget atiende recargando en silencio.
  */
-const AVISAN_APARTE = new Set(['settings:update'])
+const AVISAN_APARTE = new Set([
+  'settings:update',
+  // Hablar con Google no mueve ni un céntimo.
+  'calendario:conectar',
+  'calendario:sincronizar',
+  'calendario:desconectar'
+])
 
 /** El aviso al widget se agrupa: guardar algo dispara varias llamadas seguidas. */
 let avisoPendiente: NodeJS.Timeout | null = null
@@ -118,6 +132,12 @@ function handle(channel: string, fn: (...args: never[]) => unknown): void {
        * antes hasta el siguiente repaso de fondo, media hora después.
        */
       if (!SOLO_LEEN.has(channel) && !AVISAN_APARTE.has(channel)) avisarAlWidget()
+      /*
+       * Y Google Calendar, por lo mismo: guardar, apagar o borrar una
+       * programada —o registrar una a mano— cambia lo que tiene que haber allí.
+       * Se pide para dentro de unos segundos y se agrupa; sin conexión no hace nada.
+       */
+      if (!SOLO_LEEN.has(channel) && !channel.startsWith('calendario:')) pedirSincronizacion()
       return { ok: true, data }
     } catch (error) {
       return { ok: false, error: (error as Error).message ?? 'Error inesperado' }
@@ -475,6 +495,12 @@ export function registerIpc(
   handle('updates:buscar', () => buscarActualizacion())
   handle('updates:descargar', () => descargarActualizacion())
   handle('updates:instalar', () => instalarActualizacion())
+
+  // — Google Calendar —
+  handle('calendario:estado', () => estadoCalendario())
+  handle('calendario:conectar', () => conectarCalendario())
+  handle('calendario:sincronizar', () => sincronizarCalendario())
+  handle('calendario:desconectar', () => desconectarCalendario())
 
   handle('db:clearTransactions', () => csv.clearTransactions())
 }
