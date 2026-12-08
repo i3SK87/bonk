@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { ScheduleModal } from './Schedules'
 import { useStore } from '../lib/store'
 import {
@@ -134,6 +134,12 @@ export function DebtsView(): ReactNode {
   // de la misma cuenta, y de las tres cifras es la única que sube.
   const pagado = abiertas.reduce((sum, debt) => sum + debt.paid, 0)
   const sinFecha = abiertas.filter((debt) => debt.left == null).length
+  // Las letras de las tres cifras juntas: con ellas la hoja calcula a qué
+  // tamaño caben en el ancho que haya (ver `.cifras-ajustadas`).
+  const letras = [pendiente, alMes, pagado].reduce(
+    (suma, cifra) => suma + formatMoney(cifra, settings.baseCurrency).length,
+    0
+  )
 
   return (
     <>
@@ -148,7 +154,10 @@ export function DebtsView(): ReactNode {
 
       <div className="card flush">
         {!loading && abiertas.length > 0 && (
-          <div className="card-body networth-strip" style={{ borderBottom: '1px solid var(--border)' }}>
+          <div
+            className="card-body networth-strip cifras-ajustadas"
+            style={{ borderBottom: '1px solid var(--border)', '--letras': letras } as CSSProperties}
+          >
             <div className="networth">
               <div className="label">Te queda por pagar</div>
               <div className={`value amount ${pendiente > 0 ? 'negative' : 'neutral'}`}>

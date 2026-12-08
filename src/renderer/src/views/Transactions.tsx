@@ -1300,7 +1300,10 @@ export function TransactionsView({ onNavigate }: { onNavigate?: (view: string) =
 
       <div className="card">
         <div className="card-header" style={{ flexWrap: 'wrap' }}>
-          <div className="row tight">
+          {/* Parte la fila: con «Personalizado», el tramo de fechas no cabía al
+              lado de los botones en ventana estrecha, se salía de la tarjeta y
+              sacaba la barra horizontal. Ahora baja debajo de ellos. */}
+          <div className="row tight wrap">
             {RANGES.map((id) => (
               <button
                 key={id}

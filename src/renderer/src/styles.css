@@ -1625,6 +1625,28 @@ p { margin: 0; }
   line-height: 1.1;
 }
 
+/*
+ * Las tres cifras de Deudas encogen juntas cuando no caben.
+ *
+ * A 38 px y en ventana estrecha, «Llevas pagado» se salía de la tarjeta y se
+ * cortaba. El tamaño sale del ancho de la cinta (`cqi`) menos lo fijo —el
+ * relleno de cada bloque, sus rayas y los dos huecos, unos 120 px— repartido
+ * entre las letras de las tres cifras, que la vista pasa en `--letras`: cada
+ * letra de esta cifra mide medio cuerpo, medido sobre lo pintado. Con sitio de
+ * sobra se queda en 38, y no baja de 22.
+ *
+ * El relleno de abajo que sube la tinta (ver más arriba) va en `em` para que
+ * acompañe al cuerpo: son los 12 px de 38 sin redondear.
+ */
+.networth-strip.cifras-ajustadas {
+  container-type: inline-size;
+}
+
+.networth-strip.cifras-ajustadas .networth > .value {
+  font-size: clamp(22px, calc((100cqi - 120px) / (var(--letras) * 0.5)), 38px);
+  padding-bottom: 0.32em;
+}
+
 /* Las cuentas ruedan en horizontal: con muchas, la tira no crece hacia abajo. */
 .account-chips {
   display: flex;
