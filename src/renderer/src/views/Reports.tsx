@@ -553,7 +553,9 @@ export function ReportsView(): ReactNode {
     <>
       <div className="card">
         <div className="card-header" style={{ flexWrap: 'wrap' }}>
-          <div className="row tight">
+          {/* Parte la fila: en ventana estrecha los seis botones no caben en
+              un renglón y «Personalizado» se salía de la tarjeta. */}
+          <div className="row tight wrap">
             {PERIODS.map((id) => (
               <button
                 key={id}
@@ -770,8 +772,17 @@ export function ReportsView(): ReactNode {
                   <thead>
                     <tr>
                       <th>Concepto</th>
-                      <th className="num">Movimientos</th>
-                      <th className="num">Porcentaje</th>
+                      {/* En ventana estrecha los dos rótulos largos ceden a su
+                          abreviatura: «MOVIMIENTOS» sobre un «3» era lo que
+                          echaba la tabla fuera de la tarjeta. */}
+                      <th className="num" title="Movimientos">
+                        <span className="rotulo-largo">Movimientos</span>
+                        <span className="rotulo-corto">Nº</span>
+                      </th>
+                      <th className="num" title="Porcentaje">
+                        <span className="rotulo-largo">Porcentaje</span>
+                        <span className="rotulo-corto">%</span>
+                      </th>
                       <th className="num">Total</th>
                       {/* Solo con dos meses cerrados o más: en «Este mes» y «Mes
                           pasado» repetiría el total. */}
@@ -780,7 +791,8 @@ export function ReportsView(): ReactNode {
                           className="num media-al-mes"
                           title={`Lo de ${mesesDeLaMedia} entre ${cerrados.meses} meses. El mes en curso no entra hasta que acabe.`}
                         >
-                          Media al mes
+                          <span className="rotulo-largo">Media al mes</span>
+                          <span className="rotulo-corto">Media</span>
                           <span className="meses-de-la-media">{mesesDeLaMedia}</span>
                         </th>
                       )}
@@ -935,7 +947,7 @@ export function ReportsView(): ReactNode {
             </div>
           </div>
 
-          <div className="grid cols-2">
+          <div className="grid cols-2 graficas">
             <div className="card">
               <div className="card-header">
                 <h2>Ingresos y gastos por mes</h2>

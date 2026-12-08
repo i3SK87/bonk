@@ -863,6 +863,17 @@ p { margin: 0; }
   flex: 1;
 }
 
+/* En ventana muy estrecha, los márgenes de los lados bajan de 28 a 20, arriba
+   y abajo a la vez para que el título siga a plomo con las tarjetas. A 600 px
+   de ventana, las acciones de Programados se salían cuatro píxeles. */
+@container (max-width: 560px) {
+  .topbar,
+  .content {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
 /* ---------- Tarjetas ---------- */
 
 .card {
@@ -945,6 +956,13 @@ p { margin: 0; }
 @container (max-width: 620px) {
   .grid.cols-2,
   .grid.cols-3 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Las dos gráficas de Informes se apilan antes: lado a lado y por debajo de
+   820, a cada una le tocaban unos 280 px y los doce meses del eje se pisaban
+   («enefebmarabr…»). */
+@container (max-width: 820px) {
+  .grid.cols-2.graficas { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Indicadores ---------- */
@@ -2641,6 +2659,39 @@ p { margin: 0; }
 .table.breakdown td:first-child,
 .table.breakdown th:first-child {
   width: 42%;
+}
+
+/*
+ * En ventana estrecha, la tabla aprieta antes de salirse.
+ *
+ * Con «Media al mes» y «Balance» son seis columnas, y a unos 700 px de ventana
+ * «Balance» se salía de la tarjeta y sacaba la barra horizontal. El 42 % del
+ * nombre le guardaba sitio de sobra a la barra de reparto, los diez píxeles
+ * por lado de cada celda sumaban otros sesenta, y «MOVIMIENTOS», «PORCENTAJE»
+ * y «MEDIA AL MES» eran mucho más anchos que lo que encabezan. Aquí el nombre
+ * toma lo que necesita, las celdas van a cinco y los rótulos se abrevian; el
+ * entero sigue saliendo al pasar por encima.
+ */
+.table.breakdown .rotulo-corto { display: none; }
+
+/* La insignia del balance, en un renglón: partida, el triángulo quedaba
+   encima de la cifra y cada fila doblaba su alto. */
+.table.breakdown td.balance .cambio { white-space: nowrap; }
+
+@container (max-width: 820px) {
+  .table.breakdown td:first-child,
+  .table.breakdown th:first-child {
+    width: auto;
+  }
+
+  .table.breakdown td,
+  .table.breakdown th {
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+
+  .table.breakdown .rotulo-largo { display: none; }
+  .table.breakdown .rotulo-corto { display: inline; }
 }
 
 /* La fila entera abre y cierra el desglose: apuntar al chevrón era hilar fino. */
@@ -5130,7 +5181,10 @@ body.recolocando * {
   align-items: center;
   gap: 6px;
   flex: 1 1 auto;
-  min-width: 88px;
+  /* Nunca más ancha que su casilla: con 88 a secas, en ventana estrecha la
+     casilla se quedaba en unos 68 y el nombre se cortaba a cuchillo contra el
+     borde, sin sus puntos suspensivos. */
+  min-width: min(88px, 100%);
 }
 
 /* A la derecha, comparta línea con el nombre o tenga la suya. */
