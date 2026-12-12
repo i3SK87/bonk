@@ -673,6 +673,22 @@ function importeUltimaCuota(s: Scheduled): number | null {
 }
 
 /**
+ * Lo que vale una vuelta concreta por venir: la cuota de siempre, salvo en el
+ * día de la última cuota de una deuda. Es la cifra que se enseña de antemano
+ * —calendario, Google, la previsión de Movimientos, el aviso de la víspera—, y
+ * tiene que ser la misma que luego registra `post()`.
+ */
+export function importeDeLaVuelta(s: Scheduled, date: string): number {
+  // La última es la que deja la siguiente más allá del fin: la misma cuenta que
+  // hace `post()` para apagarla, aunque el fin no caiga justo en una cuota.
+  const esLaUltima =
+    s.endDate != null &&
+    date <= s.endDate &&
+    nextOccurrence(date, s.freq, s.interval, anclaDeCadencia(s.nextDate, s.lastPosted)) > s.endDate
+  return (esLaUltima ? importeUltimaCuota(s) : null) ?? s.amount
+}
+
+/**
  * Deudas recién saldadas de las que todavía no se ha dado la enhorabuena. Solo
  * las de categorías marcadas como deuda a plazos: que se acabe una suscripción
  * no es una buena noticia, es que hay que renovarla.
@@ -1233,9 +1249,10 @@ export function projectUpcoming(from: string, to: string, limit = 300): Projecte
     const scheduled = toView(row)
     // Mismo criterio que en los movimientos reales: el traspaso no cambia el
     // patrimonio, el gasto resta y el ingreso o el reembolso suman.
-    const converted = convert(scheduled.amount, scheduled.accountCurrency, base, rates)
-    const amountInBase =
-      scheduled.type === 'transfer' ? 0 : scheduled.type === 'expense' ? -converted : converted
+    const enBase = (amount: number): number => {
+      const converted = convert(amount, scheduled.accountCurrency, base, rates)
+      return scheduled.type === 'transfer' ? 0 : scheduled.type === 'expense' ? -converted : converted
+    }
 
     const ancla = anclaDeCadencia(scheduled.nextDate, scheduled.lastPosted)
     let date = scheduled.nextDate
@@ -1246,13 +1263,15 @@ export function projectUpcoming(from: string, to: string, limit = 300): Projecte
     while (date <= to && guard < 400) {
       if (scheduled.endDate && date > scheduled.endDate) break
       if (date >= from) {
+        // La última cuota de una deuda, con lo que vale la última.
+        const amount = importeDeLaVuelta(scheduled, date)
         projected.push({
           scheduledId: scheduled.id,
           date,
           type: scheduled.type,
-          amount: scheduled.amount,
+          amount,
           amountTo: scheduled.amountTo,
-          amountInBase,
+          amountInBase: enBase(amount),
           accountId: scheduled.accountId,
           accountCurrency: scheduled.accountCurrency,
           accountName: scheduled.accountName,
@@ -1441,9 +1460,7 @@ export function occurrencesInRange(from: string, to: string): ScheduledOccurrenc
     // La última cuota de una deuda, por venir, con lo que vale la última: es la
     // cifra que se va a registrar, y la que tiene que avisar en el móvil.
     const amount =
-      hecho?.amount ??
-      (status === 'pending' && s.active && date === s.endDate ? importeUltimaCuota(s) : null) ??
-      s.amount
+      hecho?.amount ?? (status === 'pending' && s.active ? importeDeLaVuelta(s, date) : s.amount)
     const converted = convert(amount, s.accountCurrency, base, rates)
     // El mismo criterio que en los movimientos de verdad: el traspaso no cambia
     // el patrimonio, el gasto resta y el ingreso o el reembolso suman.

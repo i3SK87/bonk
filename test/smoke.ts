@@ -1894,8 +1894,24 @@ try {
       .find((e) => e.id === idDeEvento(deudaConTotal.id, addMonths(day, 2)))
       ?.summary.includes('14,99') === true
   )
+  equal(
+    'la previsión de Movimientos también',
+    scheduled
+      .projectUpcoming(day, addMonths(day, 4))
+      .filter((row) => row.scheduledId === deudaConTotal.id)
+      .map((row) => `${row.amount}/${row.amountInBase}`)
+      .sort()
+      .join(' '),
+    '1499/-1499 1500/-1500'
+  )
   scheduled.postNow(deudaConTotal.id)
   equal('la penúltima se registra con la cuota de siempre', cuotasDe(deudaConTotal.id).join(' '), '1500')
+  const laUltimaMañana = scheduled.getScheduled(deudaConTotal.id)!
+  equal(
+    'y el aviso de la víspera de la última dice lo que vale la última',
+    scheduled.importeDeLaVuelta(laUltimaMañana, laUltimaMañana.nextDate),
+    1499
+  )
   scheduled.postNow(deudaConTotal.id)
   equal('y la última, con lo que faltaba', cuotasDe(deudaConTotal.id).join(' '), '1500 1499')
 
@@ -1908,7 +1924,8 @@ try {
     freq: 'monthly',
     interval: 1,
     nextDate: addMonths(day, 1),
-    endDate: addMonths(day, 2),
+    // Con el fin a unos días de la última: la última sigue siendo la de la cadencia.
+    endDate: addDays(addMonths(day, 2), 5),
     autoPost: true,
     isDebt: true
   })

@@ -9,7 +9,8 @@ import {
   postDue,
   pendingSettlements,
   markSettlementNotified,
-  debtSummary
+  debtSummary,
+  importeDeLaVuelta
 } from './repos/scheduled'
 import { reglaDeLaCategoria } from './repos/transactions'
 import { presupuestosDelMes, marcasDePresupuesto, marcarPresupuestoAvisado } from './repos/categories'
@@ -43,8 +44,10 @@ const MAX_INDIVIDUAL = 3
 
 const title = (row: ScheduledView): string => tituloProgramada(row)
 
+/** Lo que se cobra mañana: si es la última cuota de una deuda, lo que vale la última. */
 function amountOf(row: ScheduledView): string {
-  return formatMoney(row.type === 'expense' ? -row.amount : row.amount, row.accountCurrency, {
+  const amount = importeDeLaVuelta(row, row.nextDate)
+  return formatMoney(row.type === 'expense' ? -amount : amount, row.accountCurrency, {
     sign: row.type !== 'transfer'
   })
 }
