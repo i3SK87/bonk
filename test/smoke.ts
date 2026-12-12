@@ -1857,6 +1857,99 @@ try {
   transactions.deleteTransactions([adelantado.id])
   scheduled.deleteScheduled(adelantada.id)
 
+  // La última cuota de una deuda se registra por lo que vale la última, no por
+  // la cuota de siempre: el Mando Xbox, 59,99 € en cuotas de 15, se cobró 15 €
+  // en la última, donde tocaban 14,99.
+  const cuotasDe = (id: number): number[] =>
+    transactions
+      .listTransactions({ limit: 500 })
+      .filter((row) => row.scheduledId === id)
+      .map((row) => row.amount)
+      .sort((a, b) => b - a)
+  const vueltasDe = (id: number) =>
+    scheduled.occurrencesInRange(day, addMonths(day, 4)).filter((row) => row.scheduledId === id)
+
+  const deudaConTotal = scheduled.saveScheduled({
+    type: 'expense',
+    accountId: bank.id,
+    categoryId: food.id,
+    amount: 1500,
+    note: 'Deuda con total fijo',
+    freq: 'monthly',
+    interval: 1,
+    nextDate: addMonths(day, 1),
+    endDate: addMonths(day, 2),
+    autoPost: true,
+    isDebt: true
+  })
+  scheduled.adjustDebt(deudaConTotal.id, { total: 2999 })
+  equal(
+    'el calendario enseña la última cuota por lo que falta para el total',
+    vueltasDe(deudaConTotal.id).map((row) => row.amount).join(' '),
+    '1500 1499'
+  )
+  check(
+    'y Google la avisa con esa cifra',
+    eventosDeseados(vueltasDe(deudaConTotal.id), day, 'Europe/Madrid')
+      .find((e) => e.id === idDeEvento(deudaConTotal.id, addMonths(day, 2)))
+      ?.summary.includes('14,99') === true
+  )
+  scheduled.postNow(deudaConTotal.id)
+  equal('la penúltima se registra con la cuota de siempre', cuotasDe(deudaConTotal.id).join(' '), '1500')
+  scheduled.postNow(deudaConTotal.id)
+  equal('y la última, con lo que faltaba', cuotasDe(deudaConTotal.id).join(' '), '1500 1499')
+
+  const deudaConUltima = scheduled.saveScheduled({
+    type: 'expense',
+    accountId: bank.id,
+    categoryId: food.id,
+    amount: 22837,
+    note: 'Deuda con la última apuntada',
+    freq: 'monthly',
+    interval: 1,
+    nextDate: addMonths(day, 1),
+    endDate: addMonths(day, 2),
+    autoPost: true,
+    isDebt: true
+  })
+  scheduled.adjustDebt(deudaConUltima.id, { lastAmount: 17649 })
+  equal(
+    'con la última apuntada, el calendario la enseña con esa',
+    vueltasDe(deudaConUltima.id).map((row) => row.amount).join(' '),
+    '22837 17649'
+  )
+  scheduled.postNow(deudaConUltima.id)
+  scheduled.postNow(deudaConUltima.id)
+  equal('y se registra con esa', cuotasDe(deudaConUltima.id).join(' '), '22837 17649')
+
+  // Un total con entrada o intereses pagados por fuera no infla la última.
+  const deudaConEntrada = scheduled.saveScheduled({
+    type: 'expense',
+    accountId: bank.id,
+    categoryId: food.id,
+    amount: 1500,
+    note: 'Deuda con entrada',
+    freq: 'monthly',
+    interval: 1,
+    nextDate: addMonths(day, 1),
+    endDate: addMonths(day, 1),
+    autoPost: true,
+    isDebt: true
+  })
+  scheduled.adjustDebt(deudaConEntrada.id, { total: 9000 })
+  scheduled.postNow(deudaConEntrada.id)
+  equal('un total que no cuadra deja la cuota de siempre', cuotasDe(deudaConEntrada.id).join(' '), '1500')
+
+  for (const plazo of [deudaConTotal, deudaConUltima, deudaConEntrada]) {
+    transactions.deleteTransactions(
+      transactions
+        .listTransactions({ limit: 500 })
+        .filter((row) => row.scheduledId === plazo.id)
+        .map((row) => row.id)
+    )
+    scheduled.deleteScheduled(plazo.id)
+  }
+
   // Finalizar no es pausar: la cuota se cierra con fecha y no vuelve sola.
   scheduled.finishScheduled(recurring.id, day)
   const finalizada = scheduled.getScheduled(recurring.id)!

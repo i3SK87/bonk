@@ -642,6 +642,37 @@ export function debtSummary(id: number): DebtSummary {
 }
 
 /**
+ * Lo que vale la última cuota de una deuda, que casi siempre es más corta.
+ *
+ * Si la deuda la tiene apuntada, esa. Si no, pero tiene un total fijo, lo que
+ * falta para llegar a él quitando las cuotas que quedan por delante de la
+ * última: así salía el Mando Xbox, 59,99 € en cuotas de 15. Solo se toma si
+ * sale más corta que la cuota: un total con entrada o intereses pagados por
+ * fuera daría una última cuota inflada, y entonces vale más la de siempre.
+ *
+ * `null` cuando no es una deuda o su última cuota es una cuota cualquiera.
+ */
+function importeUltimaCuota(s: Scheduled): number | null {
+  if (!s.isDebt || !s.endDate || s.type !== 'expense') return null
+  if (s.debtLastAmount != null && s.debtLastAmount > 0) return s.debtLastAmount
+  if (s.debtTotal == null) return null
+
+  // Las que quedan desde la próxima hasta el fin, contando la última.
+  const ancla = anclaDeCadencia(s.nextDate, s.lastPosted)
+  let quedan = 0
+  let fecha = s.nextDate
+  while (fecha <= s.endDate && quedan < 600) {
+    quedan++
+    fecha = nextOccurrence(fecha, s.freq, s.interval, ancla)
+  }
+  if (quedan === 0) return null
+
+  const pagado = debtSummary(s.id).total + (s.debtExtraCount ?? 0) * s.amount
+  const ultima = s.debtTotal - pagado - (quedan - 1) * s.amount
+  return ultima > 0 && ultima < s.amount ? ultima : null
+}
+
+/**
  * Deudas recién saldadas de las que todavía no se ha dado la enhorabuena. Solo
  * las de categorías marcadas como deuda a plazos: que se acabe una suscripción
  * no es una buena noticia, es que hay que renovarla.
@@ -876,13 +907,31 @@ let apartadoEnEstePost = 0
 
 function post(row: Scheduled, date: string, consumed = date): void {
   apartadoEnEstePost = 0
+
+  // El día del que viene la serie, mirado antes de pisar `last_posted`: sin él,
+  // una del 31 que este mes cayó en el 30 se quedaría en el 30 para siempre.
+  const upcoming = nextOccurrence(
+    consumed,
+    row.freq,
+    row.interval,
+    anclaDeCadencia(consumed, row.lastPosted)
+  )
+  // Esta era la última: la siguiente caería más allá del fin. Se apaga y se
+  // sella, que es lo que la manda a Finalizadas y dispara la enhorabuena.
+  const exhausted = row.endDate != null && upcoming > row.endDate
+
+  // La última cuota de una deuda va por lo que vale la última, que casi siempre
+  // es más corta: con la cuota de siempre, el Mando Xbox se cobró 15 € donde
+  // tocaban 14,99, y 4Geeks se habría llevado 51,88 € de más.
+  const amount = (exhausted ? importeUltimaCuota(row) : null) ?? row.amount
+
   const creado = saveTransaction({
     type: row.type,
     date,
     accountId: row.accountId,
     toAccountId: row.toAccountId,
     categoryId: row.categoryId,
-    amount: row.amount,
+    amount,
     amountTo: row.amountTo,
     payee: row.payee,
     note: row.note,
@@ -922,17 +971,6 @@ function post(row: Scheduled, date: string, consumed = date): void {
     }
   }
 
-  // El día del que viene la serie, mirado antes de pisar `last_posted`: sin él,
-  // una del 31 que este mes cayó en el 30 se quedaría en el 30 para siempre.
-  const upcoming = nextOccurrence(
-    consumed,
-    row.freq,
-    row.interval,
-    anclaDeCadencia(consumed, row.lastPosted)
-  )
-  // Esta era la última: la siguiente caería más allá del fin. Se apaga y se
-  // sella, que es lo que la manda a Finalizadas y dispara la enhorabuena.
-  const exhausted = row.endDate != null && upcoming > row.endDate
   getDb()
     .prepare(
       `UPDATE scheduled
@@ -1400,7 +1438,12 @@ export function occurrencesInRange(from: string, to: string): ScheduledOccurrenc
     const status: ScheduledOccurrence['status'] =
       date > hoy ? 'pending' : seHizo ? 'done' : date < hoy ? 'missed' : 'pending'
 
-    const amount = hecho?.amount ?? s.amount
+    // La última cuota de una deuda, por venir, con lo que vale la última: es la
+    // cifra que se va a registrar, y la que tiene que avisar en el móvil.
+    const amount =
+      hecho?.amount ??
+      (status === 'pending' && s.active && date === s.endDate ? importeUltimaCuota(s) : null) ??
+      s.amount
     const converted = convert(amount, s.accountCurrency, base, rates)
     // El mismo criterio que en los movimientos de verdad: el traspaso no cambia
     // el patrimonio, el gasto resta y el ingreso o el reembolso suman.
