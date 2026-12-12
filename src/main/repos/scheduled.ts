@@ -1462,7 +1462,16 @@ export function occurrencesInRange(from: string, to: string): ScheduledOccurrenc
     let atras = previousOccurrence(s.nextDate, s.freq, s.interval, ancla)
     let guarda = 0
     while (atras >= from && atras >= suelo && guarda < 400) {
-      if (atras <= to && atras <= techo) anota(s, atras)
+      /*
+       * Una vuelta de hoy en adelante que queda por detrás de la próxima ya se
+       * gastó: la fecha de la programada solo avanza al registrar. Si no tiene
+       * movimiento en su día es que se registró antes —«Registrar ahora»—, y el
+       * movimiento sale en el día en que se hizo. Dejarla aquí la enseñaba como
+       * pendiente en el calendario y la subía a Google, con su aviso, por un
+       * cargo que ya no va a llegar.
+       */
+      const gastada = atras >= hoy && !hechos.has(`${s.id}|${atras}`)
+      if (atras <= to && atras <= techo && !gastada) anota(s, atras)
       atras = previousOccurrence(atras, s.freq, s.interval, ancla)
       guarda++
     }

@@ -1826,6 +1826,34 @@ try {
       anclaDeCadencia(adelantada.nextDate, null)
     )
   )
+  // Y el día que tocaba deja de estar pendiente: ni en el calendario ni en
+  // Google, que si no avisaba de un cargo que ya había salido.
+  const vueltasAdelantada = scheduled
+    .occurrencesInRange(day, addMonths(day, 3))
+    .filter((row) => row.scheduledId === adelantada.id)
+  check(
+    'la vuelta adelantada no sigue pendiente en su día',
+    !vueltasAdelantada.some((row) => row.date === adelantada.nextDate),
+    vueltasAdelantada.map((row) => `${row.date}:${row.status}`).join(' ')
+  )
+  equal(
+    'sale hecha en el día en que se registró',
+    vueltasAdelantada.find((row) => row.date === day)?.status,
+    'done'
+  )
+  check(
+    'y la siguiente sigue pendiente',
+    vueltasAdelantada.some(
+      (row) =>
+        row.date === scheduled.getScheduled(adelantada.id)!.nextDate && row.status === 'pending'
+    )
+  )
+  check(
+    'a Google no sube el día que tocaba',
+    !eventosDeseados(vueltasAdelantada, day, 'Europe/Madrid').some(
+      (e) => e.id === idDeEvento(adelantada.id, adelantada.nextDate)
+    )
+  )
   transactions.deleteTransactions([adelantado.id])
   scheduled.deleteScheduled(adelantada.id)
 
