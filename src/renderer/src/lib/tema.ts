@@ -20,7 +20,6 @@
 
 const CLAVE_TEMA = 'bonk:tema'
 const CLAVE_PALETA = 'bonk:paleta'
-const CLAVE_PIEL = 'bonk:piel'
 
 /**
  * Apunta lo que hay puesto para el próximo arranque.
@@ -29,11 +28,10 @@ const CLAVE_PIEL = 'bonk:piel'
  * tiene que seguir preguntándole al sistema en el siguiente arranque, no
  * quedarse congelado en lo que el sistema dijera hoy.
  */
-export function recordarTema(theme: string, palette: string, skin = 'bonk'): void {
+export function recordarTema(theme: string, palette: string): void {
   try {
     localStorage.setItem(CLAVE_TEMA, theme)
     localStorage.setItem(CLAVE_PALETA, palette)
-    localStorage.setItem(CLAVE_PIEL, skin)
   } catch {
     // Sin sitio donde guardar se vive igual: solo se pierde el arranque limpio.
   }
@@ -50,16 +48,13 @@ export function esOscuro(theme: string): boolean {
 export function aplicarTemaGuardado(): void {
   let theme = 'system'
   let palette = 'grafito'
-  let skin = 'bonk'
   try {
     theme = localStorage.getItem(CLAVE_TEMA) ?? theme
     palette = localStorage.getItem(CLAVE_PALETA) ?? palette
-    skin = localStorage.getItem(CLAVE_PIEL) ?? skin
   } catch {
     // Ni leerlo se puede: se arranca con lo de fábrica, como siempre se hizo.
   }
   const raiz = document.documentElement
-  raiz.setAttribute('data-theme', skin === 'brain' || esOscuro(theme) ? 'dark' : 'light')
+  raiz.setAttribute('data-theme', esOscuro(theme) ? 'dark' : 'light')
   raiz.setAttribute('data-palette', palette)
-  raiz.setAttribute('data-skin', skin)
 }
