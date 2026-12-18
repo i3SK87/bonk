@@ -69,7 +69,7 @@ export function idDeEvento(scheduledId: number, fecha: string): string {
 /** El signo que lleva el importe en el título: lo que sale resta, lo que entra suma. */
 function signo(tipo: ScheduledOccurrence['type']): string {
   if (tipo === 'expense') return '−'
-  if (tipo === 'income' || tipo === 'refund') return '+'
+  if (tipo === 'income') return '+'
   return ''
 }
 
@@ -149,6 +149,8 @@ export function eventosDeseados(
   const salida: EventoDeCalendario[] = []
   for (const o of ocurrencias) {
     if (o.date < hoy || o.date > hasta || o.status === 'missed') continue
+    // Un reembolso es dinero que vuelve, no un cargo: no hay nada que avisar.
+    if (o.type === 'refund') continue
     const evento = eventoDeOcurrencia(o, zona)
     // Dos vueltas de la misma programada el mismo día —una registrada a mano y
     // otra calculada— son un solo cargo, y un id no puede ir dos veces.
