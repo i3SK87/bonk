@@ -31,6 +31,7 @@ import { useActualizacion, hayNovedad } from './lib/actualizacion'
 import type { Settlement, GoalReached, PresupuestoPasado } from '@shared/types'
 import { Murcielagos, MarcaCalabaza } from './components/Halloween'
 import { Niebla } from './components/Niebla'
+import { Polvo, MarcaBrain } from './components/Polvo'
 import { esHalloween, esDiaDeNiebla } from '@shared/halloween'
 import markUrl from '../../../resources/icon.ico'
 
@@ -322,6 +323,8 @@ export function App(): ReactNode {
         <div className="sidebar-brand">
           {halloween ? (
             <MarcaCalabaza />
+          ) : settings.skin === 'brain' ? (
+            <MarcaBrain />
           ) : (
             <img className="mark" src={markUrl} alt="" width={28} height={28} />
           )}
@@ -546,6 +549,7 @@ export function App(): ReactNode {
       )}
       {/* Lo último del árbol y transparente al ratón: pasa por encima de todo
           sin quitarle el sitio a nada. */}
+      {settings.skin === 'brain' && <Polvo />}
       {niebla && <Niebla />}
       {murcielagos && <Murcielagos onFin={() => setMurcielagos(false)} />}
       <Toasts />

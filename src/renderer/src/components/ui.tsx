@@ -629,7 +629,11 @@ export function Avatar({ icon, color, size = 'normal' }: AvatarProps): ReactNode
   const className = size === 'normal' ? 'avatar' : `avatar ${size}`
   const iconSize = size === 'small' ? 15 : size === 'large' ? 23 : 19
   return (
-    <div className={className} style={{ background: color, color: tinta(color) }}>
+    <div
+      className={className}
+      // `--c` es para la piel BRAIN II, que lo dibuja como un punto que brilla de ese color.
+      style={{ background: color, color: tinta(color), ['--c' as string]: color }}
+    >
       <Icon name={icon} size={iconSize} strokeWidth={1.9} />
     </div>
   )

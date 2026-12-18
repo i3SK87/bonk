@@ -6,7 +6,7 @@ import { ImportModal, type OrigenCsv } from '../components/ImportCsv'
 import { useActualizacion } from '../lib/actualizacion'
 import { useCalendario } from '../lib/calendario'
 import { today, formatDate } from '@shared/dates'
-import type { EstadoActualizacion, EstadoCalendario, Palette, ThemeMode, WidgetAnchor } from '@shared/types'
+import type { EstadoActualizacion, EstadoCalendario, Palette, Skin, ThemeMode, WidgetAnchor } from '@shared/types'
 
 /** «hoy a las 14:32», o con la fecha escrita si fue otro día. */
 function cuando(iso: string): string {
@@ -254,6 +254,20 @@ export function SettingsView(): ReactNode {
           </span>
         </div>
         <div className="card-body col" style={{ gap: 16 }}>
+          <Field
+            label="Piel"
+            hint="BRAIN II lo viste todo: casi negro, letra monoespaciada y polvo de estrellas. Va siempre en oscuro."
+          >
+            <Segmented
+              value={settings.skin}
+              onChange={(value: Skin) => updateSettings({ skin: value })}
+              options={[
+                { value: 'bonk', label: 'BONK' },
+                { value: 'brain', label: 'BRAIN II' }
+              ]}
+            />
+          </Field>
+
           <Field label="Claro u oscuro">
             <Segmented
               value={settings.theme}

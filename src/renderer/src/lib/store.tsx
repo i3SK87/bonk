@@ -124,6 +124,7 @@ const FALLBACK_SETTINGS: Settings = {
   baseCurrency: 'EUR',
   theme: 'system',
   palette: 'grafito',
+  skin: 'bonk',
   startOfWeek: 'monday',
   startWithWindows: false,
   closeToTray: false,
@@ -149,6 +150,7 @@ const FALLBACK_SETTINGS: Settings = {
 const SOLO_ASPECTO: Array<keyof Settings> = [
   'theme',
   'palette',
+  'skin',
   'balanceEn',
   'vistaMovimientos',
   'ultimaCategoriaDeCompra',
@@ -286,27 +288,29 @@ export function StoreProvider({ children }: { children: ReactNode }): ReactNode 
     if (!ready) return
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const apply = (): void => {
-      const dark = settings.theme === 'dark' || (settings.theme === 'system' && media.matches)
+      const dark =
+        settings.skin === 'brain' || settings.theme === 'dark' || (settings.theme === 'system' && media.matches)
       document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
     }
     apply()
     media.addEventListener('change', apply)
     return () => media.removeEventListener('change', apply)
-  }, [ready, settings.theme])
+  }, [ready, settings.theme, settings.skin])
 
   // La paleta vive en el elemento raíz, junto al claro/oscuro: cada combinación
   // de los dos tiene su juego de variables en la hoja de estilos.
   useEffect(() => {
     if (!ready) return
     document.documentElement.setAttribute('data-palette', settings.palette)
-  }, [ready, settings.palette])
+    document.documentElement.setAttribute('data-skin', settings.skin)
+  }, [ready, settings.palette, settings.skin])
 
   // Y se apunta para el próximo arranque, que es de donde sale el tema antes de
   // que haya nada que preguntar.
   useEffect(() => {
     if (!ready) return
-    recordarTema(settings.theme, settings.palette)
-  }, [ready, settings.theme, settings.palette])
+    recordarTema(settings.theme, settings.palette, settings.skin)
+  }, [ready, settings.theme, settings.palette, settings.skin])
 
   const value = useMemo<StoreValue>(
     () => ({

@@ -51,6 +51,12 @@ export type Palette =
   | 'ghost'
   | '2049'
 
+/**
+ * La piel: un vestido entero por encima de la paleta. «brain» es el de BRAIN II
+ * —casi negro, letra monoespaciada y polvo de estrellas— y siempre va en oscuro.
+ */
+export type Skin = 'bonk' | 'brain'
+
 export interface Account {
   id: number
   name: string
@@ -435,6 +441,7 @@ export interface Settings {
   /** Enseña las repeticiones futuras de las programadas dentro de la lista de movimientos. */
   theme: ThemeMode
   palette: Palette
+  skin: Skin
   startOfWeek: 'monday' | 'sunday'
   /** Se abre sola al iniciar sesión en Windows, y lo hace directa a la bandeja. */
   startWithWindows: boolean

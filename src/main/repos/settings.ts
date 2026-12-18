@@ -33,6 +33,7 @@ export function getSettings(): Settings {
     baseCurrency: map.get('baseCurrency') || 'EUR',
     theme: (map.get('theme') as ThemeMode) || 'system',
     palette: (map.get('palette') as Palette) || 'grafito',
+    skin: map.get('skin') === 'brain' ? 'brain' : 'bonk',
     startOfWeek: map.get('startOfWeek') === 'sunday' ? 'sunday' : 'monday',
     startWithWindows: map.get('startWithWindows') === '1',
     closeToTray: map.get('closeToTray') === '1',
