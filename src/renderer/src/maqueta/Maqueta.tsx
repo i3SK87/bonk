@@ -15,7 +15,7 @@
  * Movimientos, Programados, Cuentas, Informes y Plan (Presupuestos | Ahorro |
  * Deudas). Categorías, a un toque desde Informes. Meses en tira deslizable.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type TouchEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon, PALETTE, ALL_ICONS, ACCOUNT_ICONS } from '@/components/Icon'
 import { formatMoney } from '@shared/money'
@@ -207,16 +207,60 @@ function SelectorMes({ mes, cambiar }: { mes: string; cambiar: (m: string) => vo
 }
 
 function Hoja({ titulo, cerrar, children, pie }: { titulo: string; cerrar: () => void; children: ReactNode; pie?: ReactNode }): ReactNode {
+  /*
+   * El asa (y la cabecera) se arrastran hacia abajo, como las hojas del iPhone
+   * (lo pidió él): la hoja sigue al dedo y, al soltar, se cierra si ha bajado
+   * bastante o se ha lanzado deprisa; si no, vuelve a su sitio. Se mueve a mano
+   * con `style` para no repintar React en cada fotograma del dedo.
+   */
+  const velo = useRef<HTMLDivElement>(null)
+  const hoja = useRef<HTMLDivElement>(null)
+  const agarre = useRef<{ y: number; t: number; dy: number } | null>(null)
+  const mover = (dy: number, suave: boolean): void => {
+    const h = hoja.current
+    const v = velo.current
+    if (!h || !v) return
+    const transicion = suave ? '0.22s cubic-bezier(0.2, 0.9, 0.3, 1)' : 'none'
+    h.style.transition = suave ? `transform ${transicion}` : 'none'
+    v.style.transition = suave ? `background-color ${transicion}` : 'none'
+    h.style.transform = dy ? `translateY(${dy}px)` : ''
+    const alto = h.offsetHeight || 1
+    v.style.backgroundColor = `rgb(0 0 0 / ${0.5 * Math.max(0, 1 - dy / alto)})`
+  }
+  const empezar = (e: TouchEvent<HTMLDivElement>): void => {
+    agarre.current = { y: e.touches[0].clientY, t: performance.now(), dy: 0 }
+  }
+  const arrastrar = (e: TouchEvent<HTMLDivElement>): void => {
+    const a = agarre.current
+    if (!a) return
+    a.dy = Math.max(0, e.touches[0].clientY - a.y)
+    mover(a.dy, false)
+  }
+  const soltar = (): void => {
+    const a = agarre.current
+    agarre.current = null
+    if (!a || a.dy < 4) {
+      if (a) mover(0, true)
+      return
+    }
+    const rapido = a.dy / Math.max(1, performance.now() - a.t) > 0.6
+    const h = hoja.current
+    if (h && (a.dy > h.offsetHeight * 0.25 || (rapido && a.dy > 30))) {
+      mover(h.offsetHeight, true)
+      setTimeout(cerrar, 200)
+    } else {
+      mover(0, true)
+    }
+  }
   return (
-    <div className="mq-velo" onClick={cerrar}>
-      <div className="mq-hoja" onClick={(e) => e.stopPropagation()}>
-        <div className="mq-asa" />
-        <div className="mq-hoja-cab">
-          <button className="mq-texto-btn" onClick={cerrar}>
-            Cerrar
-          </button>
-          <strong>{titulo}</strong>
-          <span style={{ width: 52 }} />
+    <div className="mq-velo" ref={velo} onClick={cerrar}>
+      <div className="mq-hoja" ref={hoja} onClick={(e) => e.stopPropagation()}>
+        <div className="mq-agarre" onTouchStart={empezar} onTouchMove={arrastrar} onTouchEnd={soltar} onTouchCancel={soltar}>
+          <div className="mq-asa" />
+          {/* Sin «Cerrar»: se cierra arrastrando el asa o tocando fuera (lo pidió él). */}
+          <div className="mq-hoja-cab">
+            <strong>{titulo}</strong>
+          </div>
         </div>
         <div className="mq-hoja-cuerpo">{children}</div>
         {pie && <div className="mq-hoja-pie">{pie}</div>}
