@@ -478,8 +478,15 @@ function Vacio({ texto }: { texto: string }): ReactNode {
 
 /* ---------- Datos ---------- */
 
-function useDato<T>(cargar: () => Promise<T>, deps: unknown[]): T | null {
-  const [dato, setDato] = useState<T | null>(null)
+/**
+ * Lo último que se cargó de cada `clave`: una hoja que lo pide empieza ya con ello y no va
+ * rellenándose mientras sube (21/12/2026: en el iPhone, por Tailscale, las categorías del
+ * «Nuevo movimiento» llegaban a medio subir la hoja y daba tirones).
+ */
+const guardados = new Map<string, unknown>()
+
+function useDato<T>(cargar: () => Promise<T>, deps: unknown[], clave?: string): T | null {
+  const [dato, setDato] = useState<T | null>(() => (clave && guardados.has(clave) ? (guardados.get(clave) as T) : null))
   const [vuelta, setVuelta] = useState(0)
   useEffect(() => {
     return window.bonk.events.on('data:changed', () => setVuelta((v) => v + 1))
@@ -487,7 +494,10 @@ function useDato<T>(cargar: () => Promise<T>, deps: unknown[]): T | null {
   useEffect(() => {
     let vivo = true
     cargar()
-      .then((d) => vivo && setDato(d))
+      .then((d) => {
+        if (clave) guardados.set(clave, d)
+        if (vivo) setDato(d)
+      })
       .catch(() => vivo && setDato(null))
     return () => {
       vivo = false
@@ -514,7 +524,7 @@ function Movimientos({
   const [buscando, setBuscando] = useState(false)
   const [texto, setTexto] = useState('')
   const lim = limitesMes(mes)
-  const cuentas = useDato(() => window.bonk.accounts.withBalance(), [])
+  const cuentas = useDato(() => window.bonk.accounts.withBalance(), [], 'cuentas')
   const filtro = { ...lim, ...(cuenta ? { accountIds: [cuenta] } : {}) }
   const lista = useDato(() => window.bonk.transactions.list({ ...filtro, limit: 2000 }), [mes, cuenta])
   const tot = useDato<FilterTotals>(() => window.bonk.transactions.totals(filtro), [mes, cuenta])
@@ -898,17 +908,10 @@ function NuevoMovimiento({
   const [cat, setCat] = useState<number | null>(editar?.categoryId ?? null)
   const [nota, setNota] = useState(editar?.note ?? '')
   const [catsVersion, setCatsVersion] = useState(0)
-  const cats = useDato<Category[]>(() => window.bonk.categories.list(), [catsVersion])
-  const cuentas = useDato<AccountWithBalance[]>(() => window.bonk.accounts.withBalance(), [])
+  const cats = useDato<Category[]>(() => window.bonk.categories.list(), [catsVersion], 'categorias')
+  const cuentas = useDato<AccountWithBalance[]>(() => window.bonk.accounts.withBalance(), [], 'cuentas')
   const [cuenta, setCuenta] = useState<number | null>(editar?.accountId ?? cuentaMirada)
   const [destino, setDestino] = useState<number | null>(editar?.toAccountId ?? null)
-  // Las más usadas primero: lo que ha apuntado en los últimos noventa días.
-  const recientes = useDato<TransactionView[]>(() => window.bonk.transactions.list({ from: sumarDias(today(), -90), limit: 3000 }), [])
-  const usos = useMemo(() => {
-    const n = new Map<number, number>()
-    for (const t of recientes ?? []) if (t.categoryId) n.set(t.categoryId, (n.get(t.categoryId) ?? 0) + 1)
-    return n
-  }, [recientes])
   const principal = cuentas?.find((c) => c.isPrimary) ?? cuentas?.[0]
   const cuentaId = cuenta ?? principal?.id ?? null
   const destinoId = destino ?? (cuentas ?? []).find((c) => c.id !== cuentaId)?.id ?? null
@@ -917,9 +920,8 @@ function NuevoMovimiento({
   // El aviso del ahorro automático, como en el escritorio: se pregunta antes de guardar.
   const [preguntaAhorro, setPreguntaAhorro] = useState(false)
 
-  const deTipo = (cats ?? [])
-    .filter((c) => !c.archived && !c.parentId && c.kind === (tipo === 'income' ? 'income' : 'expense'))
-    .sort((a, b) => (usos.get(b.id) ?? 0) - (usos.get(a.id) ?? 0) || a.sortOrder - b.sortOrder)
+  // Por orden alfabético, como el escritorio (`listCategories` ya las da así); antes, las más usadas primero.
+  const deTipo = (cats ?? []).filter((c) => !c.archived && !c.parentId && c.kind === (tipo === 'income' ? 'income' : 'expense'))
 
   // `reglaDelIngreso` de TransactionForm: un ingreso nuevo de una categoría que aparta.
   const catIngreso = (cats ?? []).find((c) => c.id === cat)
@@ -3060,6 +3062,8 @@ function Cabecera({ titulo, accion }: { titulo: string; accion?: ReactNode }): R
 }
 
 export function Maqueta(): ReactNode {
+  // Las categorías, cargadas desde el principio (y al día): el «Nuevo movimiento» sube ya con ellas.
+  useDato(() => window.bonk.categories.list(), [], 'categorias')
   const [avisos, quitarAviso] = useAvisos()
   const [aviso, setAviso] = useState<Aviso | null>(null)
   useEffect(() => {
