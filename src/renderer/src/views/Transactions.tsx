@@ -691,14 +691,22 @@ export function TransactionsView({ onNavigate }: { onNavigate?: (view: string) =
   const totals = useMemo(() => {
     let income = sumas?.income ?? 0
     let expense = sumas?.expense ?? 0
+    // Mirando una hucha, lo previsto que entra o sale de ella también cuenta,
+    // igual que lo ya hecho (ver `totalsForFilter`).
+    const sola = accountIds.length === 1 ? accounts.find((a) => a.id === accountIds[0]) : undefined
+    const hucha = sola?.type === 'savings' || sola?.type === 'investment'
     for (const item of projected) {
-      if (item.type === 'income') income += item.amountInBase
+      if (item.type === 'transfer' && hucha) {
+        const efecto = efectoSobre(item, accountIds)
+        if (efecto > 0) income += efecto
+        else expense -= efecto
+      } else if (item.type === 'income') income += item.amountInBase
       else if (item.type === 'expense') expense += Math.abs(item.amountInBase)
       // Lo reembolsado deja de ser gasto, no pasa a ser ingreso.
       else if (item.type === 'refund') expense -= item.amountInBase
     }
     return { income, expense, net: income - expense }
-  }, [sumas, projected])
+  }, [sumas, projected, accountIds, accounts])
 
   /** Saldo que quedaría en cada cuenta si se cumple todo lo programado del rango. */
   const projectedDeltas = useMemo(() => {

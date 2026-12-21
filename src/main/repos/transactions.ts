@@ -2,7 +2,7 @@ import { getDb, transaction as atomic, bind, nowISO } from '../db'
 import { convert, currencyDecimals } from '@shared/money'
 import { today } from '@shared/dates'
 import { getSettings, rateMap } from './settings'
-import { assertNoOverdraft } from './accounts'
+import { assertNoOverdraft, getAccount } from './accounts'
 import { tagsForTransactions } from './tags'
 import { addToGoalReserve, getGoal, setGoalAchieved, setGoalReserves } from './goals'
 import { reglaDeCategoria, loQueApartaria } from '@shared/ahorro'
@@ -444,7 +444,10 @@ export function listTransactions(filter: TransactionFilter = {}): TransactionVie
  * Las fechas extremas salen de la misma pasada, que es lo que permite repartir
  * el gasto entre los días que de verdad abarca lo filtrado.
  */
-export function totalsForFilter(filter: TransactionFilter = {}): FilterTotals {
+export function totalsForFilter(
+  filter: TransactionFilter = {},
+  opciones: { traspasosDeLaCuenta?: boolean } = {}
+): FilterTotals {
   const { sql, params } = buildWhere(filter)
   const rows = getDb()
     .prepare(
@@ -489,6 +492,32 @@ export function totalsForFilter(filter: TransactionFilter = {}): FilterTotals {
     if (row.type === 'income') income += valor
     else if (row.type === 'expense') expense += valor
     else if (row.type === 'refund') expense -= valor
+  }
+
+  /*
+   * El carrusel de Movimientos mirando una sola cuenta de ahorro o de inversión:
+   * lo que entra en ella es ingreso y lo que sale, gasto (lo pidió él el
+   * 21/12/2026: «¿he metido dinero en la hucha? Es un ingreso»). Sin esto, la
+   * hucha, que casi solo recibe traspasos, salía con todo a cero. Solo lo pide
+   * el carrusel; el PDF, el resumen y los Informes siguen sus propias reglas.
+   *
+   * Las dos patas van en la divisa de la cuenta mirada: lo que sale con su
+   * `amount` y lo que entra con `amount_to` si la divisa cambia.
+   */
+  const sola = filter.accountIds?.length === 1 ? filter.accountIds[0] : null
+  const cuenta = sola != null && opciones.traspasosDeLaCuenta ? getAccount(sola) : null
+  if (cuenta && (cuenta.type === 'savings' || cuenta.type === 'investment')) {
+    const fila = getDb()
+      .prepare(
+        `SELECT SUM(CASE WHEN t.to_account_id = ? THEN COALESCE(t.amount_to, t.amount) ELSE 0 END) AS entra,
+                SUM(CASE WHEN t.account_id = ? THEN t.amount ELSE 0 END)                         AS sale
+           FROM transactions t
+           LEFT JOIN categories c ON c.id = t.category_id
+         ${sql ? `${sql} AND` : 'WHERE'} t.type = 'transfer'`
+      )
+      .get(sola, sola, ...params) as unknown as { entra: number | null; sale: number | null }
+    income += convert(Number(fila.entra ?? 0), cuenta.currency, base, rates)
+    expense += convert(Number(fila.sale ?? 0), cuenta.currency, base, rates)
   }
 
   return { income, expense, net: income - expense, count, firstDate, lastDate }

@@ -544,13 +544,21 @@ function Movimientos({
   const cifras = useMemo(() => {
     let income = tot?.income ?? 0
     let expense = tot?.expense ?? 0
+    // Mirando una hucha, sus traspasos cuentan: lo que entra es ingreso y lo que
+    // sale, gasto (como el escritorio; ver `totalsForFilter`).
+    const tipo = cuentas?.find((c) => c.id === cuenta)?.type
+    const hucha = tipo === 'savings' || tipo === 'investment'
     for (const p of previstas) {
-      if (p.type === 'income') income += p.amountInBase
+      if (p.type === 'transfer' && hucha) {
+        const efecto = efectoEn(p, cuenta)
+        if (efecto > 0) income += efecto
+        else expense -= efecto
+      } else if (p.type === 'income') income += p.amountInBase
       else if (p.type === 'expense') expense += Math.abs(p.amountInBase)
       else if (p.type === 'refund') expense -= p.amountInBase
     }
     return { income, expense, net: income - expense }
-  }, [tot, previstas])
+  }, [tot, previstas, cuentas, cuenta])
   const sufijo = conPrevistas ? ' previstos' : ''
 
   const total = (cuentas ?? []).filter((c) => !c.excludeFromTotal).reduce((s, c) => s + c.balanceInBase, 0)
@@ -2819,7 +2827,7 @@ function Planes(): ReactNode {
             {dinero(p.saved)} <small>de {dinero(p.targetAmount)}</small>
           </span>
           <Barra pct={p.percent} color={colorDePlan(p)} />
-          {p.perMonth != null && p.missing > 0 && <small className="mq-nota">Habría que apartar {dinero(p.perMonth)} al mes.</small>}
+          {p.perMonth != null && p.missing > 0 && (p.daysLeft ?? 0) >= 30 && <small className="mq-nota">Habría que apartar {dinero(p.perMonth)} al mes.</small>}
         </button>
       ))}
       {hechos.length > 0 && (

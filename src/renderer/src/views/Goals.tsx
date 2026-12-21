@@ -554,15 +554,19 @@ function GoalCard({
       )}
 
 
-      <div className="small subtle" style={{ marginTop: 5 }}>
-        {falta === 0
-          ? 'Ya tienes ahorrado lo que querías.'
-          : goal.perMonth != null
-            ? `Tendrías que apartar ${formatMoney(goal.perMonth, currency)} al mes.`
-            : goal.daysLeft != null && goal.daysLeft < 0
-              ? 'La fecha ya pasó; cámbiala o dalo por cerrado.'
-              : 'Sin fecha no hay ritmo que calcular: ponle una y te digo cuánto al mes.'}
-      </div>
+      {/* Con menos de un mes por delante no se dice nada: «8000 € al mes» para
+          2000 € en cuatro días no ayuda, y el «Faltan» ya está arriba (21/12/2026). */}
+      {!(falta > 0 && goal.daysLeft != null && goal.daysLeft >= 0 && goal.daysLeft < 30) && (
+        <div className="small subtle" style={{ marginTop: 5 }}>
+          {falta === 0
+            ? 'Ya tienes ahorrado lo que querías.'
+            : goal.perMonth != null
+              ? `Tendrías que apartar ${formatMoney(goal.perMonth, currency)} al mes.`
+              : goal.daysLeft != null && goal.daysLeft < 0
+                ? 'La fecha ya pasó; cámbiala o dalo por cerrado.'
+                : 'Sin fecha no hay ritmo que calcular: ponle una y te digo cuánto al mes.'}
+        </div>
+      )}
     </div>
   )
 }
