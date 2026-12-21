@@ -276,6 +276,8 @@ export function Confirm({
       title={title}
       onClose={onCancel}
       alConfirmar={onConfirm}
+      // Rama `movil`: en el iPhone, confirmar es un aviso centrado, no una pantalla.
+      sobre={document.documentElement.classList.contains('movil') || undefined}
       footer={
         <>
           <button className="btn" onClick={onCancel}>

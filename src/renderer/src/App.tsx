@@ -456,7 +456,7 @@ export function App(): ReactNode {
         {!ready ? (
           <Loading />
         ) : (
-          <div className="content">
+          <div className="content" data-vista={view}>
             {/* Cada pestaña, dentro de su propio cortafuegos. La clave es la
                 pestaña: al cambiar de una rota a otra, la contención se
                 reinicia sola y la nueva entra limpia. */}

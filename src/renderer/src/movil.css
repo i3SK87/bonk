@@ -1,0 +1,273 @@
+/*
+ * BONK Móvil (rama `movil`, 21/12/2026): BONK en el iPhone, en vertical.
+ *
+ * Todo cuelga de `html.movil`, que solo pone el puente del móvil: en el PC esta
+ * hoja no cambia nada. La barra lateral pasa a pestañas abajo, como una app de
+ * banco; lo que solo se hace en el PC (ajustes, importar, crear cuentas…) se va.
+ */
+
+html.movil,
+html.movil body {
+  height: 100%;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Estructura: contenido arriba, pestañas abajo ---------- */
+
+html.movil .app {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100dvh;
+}
+
+html.movil .main {
+  grid-row: 1;
+  grid-column: 1;
+  scrollbar-gutter: auto;
+}
+
+html.movil .sidebar {
+  grid-row: 2;
+  grid-column: 1;
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: space-around;
+  gap: 0;
+  padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
+  overflow: visible;
+  border-top: 1px solid var(--border);
+}
+
+html.movil .sidebar .sidebar-brand,
+html.movil .sidebar .sidebar-separador,
+html.movil .sidebar .sidebar-footer,
+html.movil .sidebar .aviso-version,
+html.movil .sidebar .nav-item[title='Calculadora'],
+html.movil .sidebar .nav-item[title='Ajustes'] {
+  display: none;
+}
+
+html.movil .sidebar .nav-item {
+  flex: 1;
+  justify-content: center;
+  font-size: 0;
+  gap: 0;
+  padding: 11px 0;
+  min-width: 0;
+}
+
+/* ---------- Cabecera y márgenes ---------- */
+
+html.movil .topbar {
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+  gap: 8px;
+}
+
+html.movil .topbar h1 {
+  font-size: 22px;
+}
+
+html.movil .content {
+  padding: 12px 10px 96px;
+  gap: 12px;
+}
+
+/* Importar extractos y crear cosas que no son movimientos: en el PC. */
+html.movil #acciones-cabecera {
+  display: none;
+}
+
+/* «Nuevo movimiento», como botón redondo encima de las pestañas, a mano del pulgar. */
+html.movil .topbar > .btn.primary {
+  position: fixed;
+  right: 16px;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  z-index: 30;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+}
+
+html.movil .topbar > .btn.primary::before {
+  content: '+';
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* Sin barras de desplazamiento de escritorio: en el iPhone se arrastra. */
+html.movil *::-webkit-scrollbar {
+  display: none;
+}
+
+html.movil * {
+  scrollbar-width: none;
+}
+
+/* ---------- Lo que se toca solo en el PC ---------- */
+
+/*
+ * Fuera de Movimientos, pulsar una fila abre su formulario para cambiarla, y
+ * desde el móvil solo se cambian movimientos: las filas se miran, no se pulsan.
+ * Lo que solo enseña (desplegar una categoría en Informes, elegir cuenta) sigue.
+ */
+html.movil .content:not([data-vista='transactions']) .list-row.clickable,
+html.movil .content:not([data-vista='transactions']) .tarjeta-presupuesto,
+html.movil .content:not([data-vista='transactions']) .tarjeta-clicable {
+  pointer-events: none;
+}
+
+/* Registrar ya, pausar, pagar una cuota, nuevo ahorro, descargar el PDF. */
+html.movil .content[data-vista='schedules'] .btn.ghost.icon,
+html.movil .content[data-vista='goals'] .btn.small,
+html.movil .content[data-vista='reports'] .btn.mini.contorno,
+html.movil .networth-strip > .link {
+  display: none;
+}
+
+/* ---------- Las cifras de arriba (Movimientos, Deudas, Planes) ---------- */
+
+html.movil .networth-strip {
+  flex-wrap: wrap;
+  gap: 12px 0;
+}
+
+html.movil .networth {
+  flex: 1 1 auto;
+  padding: 0 12px 0 2px;
+}
+
+html.movil .networth .value {
+  font-size: 30px;
+}
+
+html.movil .networth-strip .accounts-block {
+  flex: 1 1 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+html.movil .networth:has(+ .accounts-block) {
+  border-right: none;
+}
+
+html.movil .accounts-block .account-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin-right: -14px;
+  padding-right: 14px;
+}
+
+html.movil .account-chip {
+  flex: none;
+}
+
+/* ---------- Filas: que el nombre no se lo coman las etiquetas ni las fechas ---------- */
+
+/* La etiqueta («Deuda», «Suscripciones», «Reembolso») baja debajo del nombre. */
+html.movil .list-row .row.tight,
+html.movil .tarjeta-clicable .row.tight {
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+
+/* La columna de la derecha (importe y «Próximo en…»), en dos líneas si hace falta. */
+html.movil .list-row > div:nth-of-type(3),
+html.movil .tarjeta-clicable > .row > div:last-child {
+  max-width: 44%;
+}
+
+html.movil .list-row > div:nth-of-type(3) .small,
+html.movil .tarjeta-clicable > .row > div:last-child .small {
+  white-space: normal;
+}
+
+/* ---------- Movimientos: buscar, filtros y vista, en dos líneas ---------- */
+
+html.movil .content[data-vista='transactions'] .card-body > .row.tight,
+html.movil .content[data-vista='transactions'] .row.tight:has(> .divisoria) {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+html.movil .content[data-vista='transactions'] .divisoria {
+  display: none;
+}
+
+/* ---------- Formularios a pantalla completa ---------- */
+
+/* El cuadro de un movimiento ocupa la pantalla entera, como en cualquier app del
+   iPhone; los avisos que salen encima (confirmar un borrado) siguen centrados. */
+html.movil .overlay:not(.sobre):not(.flotante) {
+  padding: 0;
+  place-items: stretch;
+}
+
+html.movil .overlay:not(.sobre):not(.flotante) > .modal {
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border: none;
+  animation: none;
+}
+
+html.movil .overlay:not(.sobre):not(.flotante) > .modal > .modal-header {
+  padding-top: calc(14px + env(safe-area-inset-top));
+}
+
+html.movil .modal-body {
+  padding: 14px 14px;
+  flex: 1;
+}
+
+html.movil .modal-footer {
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  gap: 7px;
+}
+
+/* «Cancelar» sobra: el aspa de arriba cierra igual, y abajo no caben cuatro. */
+html.movil .overlay:not(.sobre):not(.flotante) > .modal > .modal-footer > .btn[class='btn'] {
+  display: none;
+}
+
+html.movil .overlay.sobre {
+  padding: 16px;
+}
+
+/* Las categorías, con más alto que en el PC: la pantalla entera es del formulario. */
+html.movil .modal-body .icon-grid {
+  max-height: min(48dvh, 420px);
+}
+
+/* ---------- Informes: el reparto, sin salirse por la derecha ---------- */
+
+html.movil .table.breakdown th,
+html.movil .table.breakdown td {
+  padding-left: 4px;
+  padding-right: 4px;
+  font-size: 12.5px;
+}
+
+/* El número de movimientos de cada categoría es lo que menos dice: se va para que quepa el resto. */
+html.movil .table.breakdown th:nth-child(2),
+html.movil .table.breakdown td:nth-child(2) {
+  display: none;
+}
+
+html.movil .table.breakdown td:first-child {
+  max-width: 120px;
+}
+
+/* Los mensajes («Movimiento guardado»), encima de las pestañas y centrados. */
+html.movil .toasts {
+  left: 12px;
+  right: 12px;
+  bottom: calc(72px + env(safe-area-inset-bottom));
+  align-items: center;
+}

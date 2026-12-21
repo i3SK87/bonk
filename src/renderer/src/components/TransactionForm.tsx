@@ -704,7 +704,9 @@ export function TransactionForm({
             solo en los gastos, que no se debe dinero cobrándolo. Devolviendo un
             gasto concreto tampoco: esa devolución es de ese gasto y de ninguno
             más. */}
-        {!existing && !refundFor && (
+        {/* En el móvil (rama `movil`) no: crear una programada o una deuda
+            es del PC, desde allí solo se apuntan movimientos. */}
+        {!existing && !refundFor && !document.documentElement.classList.contains('movil') && (
           <Field>
             <Segmented
               value={comportamiento}
