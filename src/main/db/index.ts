@@ -61,6 +61,13 @@ export function openDatabase(userDataPath: string): DatabaseSync {
   const isNew = !existsSync(file)
   db = new DatabaseSync(file)
 
+  /*
+   * BONK Móvil (21/12/2026) escribe en esta misma base desde otro programa.
+   * Si los dos escriben a la vez, el segundo espera su turno hasta cinco
+   * segundos en vez de fallar al momento con «database is locked».
+   */
+  db.exec('PRAGMA busy_timeout = 5000')
+
   // WAL aguanta mucho mejor un cierre abrupto de Windows que el journal por defecto.
   db.exec('PRAGMA journal_mode = WAL')
   db.exec('PRAGMA synchronous = NORMAL')
@@ -127,6 +134,23 @@ export function makeBackup(keep = 10): string {
   return target
 }
 
+let versionVista = -1
+
+/**
+ * Si otro programa ha cambiado la base desde la última vez que se preguntó.
+ *
+ * `data_version` solo se mueve cuando escribe otra conexión, no esta: lo que
+ * guarda la propia BONK no cuenta, que de eso ya se entera la ventana. La
+ * primera pregunta solo toma la referencia.
+ */
+export function cambiadaDesdeFuera(): boolean {
+  const fila = getDb().prepare('PRAGMA data_version').get() as unknown as { data_version: number }
+  const ahora = Number(fila?.data_version ?? 0)
+  const antes = versionVista
+  versionVista = ahora
+  return antes !== -1 && ahora !== antes
+}
+
 export function closeDatabase(): void {
   if (!db) return
   try {
@@ -168,7 +192,14 @@ export function transaction<T>(fn: () => T): T {
     }
   }
 
-  database.exec('BEGIN')
+  /*
+   * IMMEDIATE: el turno de escribir se pide al empezar y no a mitad. Con otro
+   * programa escribiendo en la base (BONK Móvil), una transacción que empieza
+   * leyendo y luego quiere escribir puede encontrarse que el otro ya escribió
+   * entre medias, y eso SQLite no lo espera: falla. Pidiéndolo al principio,
+   * espera su turno con el `busy_timeout`.
+   */
+  database.exec('BEGIN IMMEDIATE')
   transactionDepth = 1
   try {
     const result = fn()

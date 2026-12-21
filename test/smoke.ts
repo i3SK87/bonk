@@ -7,7 +7,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openDatabase, closeDatabase, getDb } from '../src/main/db'
+import { openDatabase, closeDatabase, getDb, cambiadaDesdeFuera } from '../src/main/db'
+import { DatabaseSync } from 'node:sqlite'
 import * as accounts from '../src/main/repos/accounts'
 import * as categories from '../src/main/repos/categories'
 import * as transactions from '../src/main/repos/transactions'
@@ -4454,6 +4455,25 @@ try {
     equal('la prueba suena a los tres minutos, en minuto redondo', prueba.start.dateTime, '2026-12-06T09:44:00.000Z')
     equal('con un solo aviso, el del minuto cero', prueba.reminders.overrides.map((r) => r.minutes).join(','), '0')
     check('y tiene la forma de un cargo de verdad', prueba.summary.startsWith('Prueba de BONK · −1,00'), prueba.summary)
+  }
+
+  section('Cambios desde fuera (BONK Móvil, 21/12/2026)')
+  {
+    cambiadaDesdeFuera()
+    settings.setSetting('lastBackupAt', '2026-12-21T10:00:00.000Z')
+    equal('ni aunque escriba de verdad', cambiadaDesdeFuera(), false)
+    const otra = new DatabaseSync(join(dir, 'bonk.db'))
+    otra.exec('PRAGMA busy_timeout = 5000')
+    otra.exec("UPDATE settings SET value = '\"2026-12-21T12:00:00.000Z\"' WHERE key = 'lastBackupAt'")
+    equal('(el otro ha escrito de verdad)', Number((otra.prepare('SELECT changes() AS n').get() as { n: number }).n), 1)
+    equal('lo que escribe otro programa, sí', cambiadaDesdeFuera(), true)
+    equal('y solo una vez', cambiadaDesdeFuera(), false)
+    otra.close()
+    // Las transacciones de BONK piden el turno al empezar (BEGIN IMMEDIATE).
+    const cuenta = accounts.listAccounts()[0]
+    const guardado = transactions.saveTransaction({ type: 'expense', amount: 1, accountId: cuenta.id, date: '2026-12-21', note: 'desde fuera' })
+    check('y BONK sigue guardando con su transacción', guardado.id > 0)
+    transactions.deleteTransaction(guardado.id)
   }
 } finally {
   closeDatabase()

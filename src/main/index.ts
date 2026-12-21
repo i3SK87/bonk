@@ -1,7 +1,7 @@
 import { app, shell, BrowserWindow, Menu, Tray, nativeTheme, nativeImage } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { openDatabase, closeDatabase, makeBackup } from './db'
+import { openDatabase, closeDatabase, makeBackup, cambiadaDesdeFuera } from './db'
 import { registerIpc } from './ipc'
 import { postDue } from './repos/scheduled'
 import { getSettings, setSetting } from './repos/settings'
@@ -10,7 +10,7 @@ import { startBackgroundWork, anunciarApartados } from './reminders'
 import { registrar, registrarFallo } from './registro'
 import { createWidget, destroyWidget, sincronizarWidget, widgetWindow } from './widget'
 import { iniciarActualizaciones } from './updates'
-import { iniciarCalendario } from './calendario-google'
+import { iniciarCalendario, pedirSincronizacion } from './calendario-google'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -256,6 +256,25 @@ if (!app.requestSingleInstanceLock()) {
       (settlements) => mainWindow?.webContents.send('debt:settled', settlements),
       (goals) => mainWindow?.webContents.send('goal:reached', goals)
     )
+
+    /*
+     * Lo que cambia desde fuera: BONK Móvil escribe en esta misma base desde el
+     * iPhone, y BONK no se entera por su cuenta. Se mira cada dos segundos
+     * —es una pregunta a SQLite, no lee nada— y, si ha cambiado, se avisa como
+     * cuando entra una programada: la ventana y el widget recargan, y Google
+     * Calendar se pone al día.
+     */
+    cambiadaDesdeFuera()
+    setInterval(() => {
+      try {
+        if (!cambiadaDesdeFuera()) return
+        mainWindow?.webContents.send('data:changed')
+        widgetWindow()?.webContents.send('data:changed')
+        pedirSincronizacion()
+      } catch (error) {
+        registrarFallo('cambios de fuera', error)
+      }
+    }, 2000)
 
     /*
      * Lo último que se pone en marcha, y a propósito: la primera comprobación
