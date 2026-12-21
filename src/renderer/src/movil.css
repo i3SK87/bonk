@@ -16,10 +16,15 @@ html.movil body {
 
 /* ---------- Estructura: contenido arriba, pestañas abajo ---------- */
 
+/* Fija a los cuatro bordes y no con 100dvh: abierta desde la pantalla de inicio,
+   el iPhone le quita al dvh el alto de la barra de estado y dejaba una franja
+   vacía debajo de las pestañas. */
 html.movil .app {
   grid-template-columns: 1fr;
   grid-template-rows: minmax(0, 1fr) auto;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
+  height: auto;
 }
 
 html.movil .main {
@@ -60,9 +65,14 @@ html.movil .sidebar .nav-item {
 
 /* ---------- Cabecera y márgenes ---------- */
 
+/* Sin el desenfoque del PC: un backdrop-filter hace de la cabecera el marco de lo
+   que va `fixed` dentro, y el botón redondo de «Nuevo movimiento» se iba fuera
+   de la pantalla. */
 html.movil .topbar {
   padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
   gap: 8px;
+  background: var(--bg);
+  backdrop-filter: none;
 }
 
 html.movil .topbar h1 {
@@ -210,8 +220,8 @@ html.movil .overlay:not(.sobre):not(.flotante) {
 
 html.movil .overlay:not(.sobre):not(.flotante) > .modal {
   width: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
+  height: 100%;
+  max-height: 100%;
   border-radius: 0;
   border: none;
   animation: none;

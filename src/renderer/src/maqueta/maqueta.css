@@ -1,0 +1,1510 @@
+/*
+ * BONK Móvil, MAQUETA. Todo cuelga de `.mq`: fuera de la maqueta no pinta nada.
+ * Usa las variables de la paleta de BONK (la suya, Ghost de noche).
+ */
+
+html.maqueta,
+html.maqueta body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mq {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.35 -apple-system, system-ui, sans-serif;
+}
+
+/* Con :where, para que cualquier clase (las filas son botones) le gane al reinicio. */
+:where(.mq) button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.mq-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: env(safe-area-inset-top) 16px 110px;
+  scrollbar-width: none;
+}
+.mq-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.mq-etiqueta-maqueta {
+  margin: 6px auto 0;
+  width: max-content;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--warning);
+  border: 1px solid color-mix(in srgb, var(--warning) 50%, transparent);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+/* ---------- Cabecera ---------- */
+
+.mq-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 2px 12px;
+}
+.mq-cab h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.mq-redondo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg-elevated) !important;
+  color: var(--fg-muted) !important;
+}
+
+.mq-buscar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 40px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  color: var(--fg-subtle);
+}
+.mq-buscar input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+}
+
+/* ---------- Saldo ---------- */
+
+.mq-rotulo {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+.mq-saldo {
+  padding: 4px 2px 6px;
+}
+.mq-saldo-cifra {
+  display: block;
+  margin-top: 2px;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.mq-saldo-cifra.med {
+  font-size: 26px;
+  margin: 10px 0 8px;
+}
+.mq-saldo-cifra small {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--fg-subtle);
+  letter-spacing: 0;
+}
+.mq-saldo-cifra.neg {
+  color: var(--negative);
+}
+.mq-cambio {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mq-chips {
+  display: flex;
+  gap: 8px;
+  margin: 12px -16px 0;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mq-chips::-webkit-scrollbar {
+  display: none;
+}
+.mq-chips button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--bg-elevated) !important;
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.mq-chips button.activo {
+  background: var(--accent-strong) !important;
+  color: var(--accent-contrast) !important;
+}
+.mq-chips button i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.mq-chips button span {
+  color: var(--fg-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.mq-chips button.activo span {
+  color: inherit;
+  opacity: 0.75;
+}
+.mq-chips.suelto {
+  margin: 4px 0 14px;
+  padding: 0;
+  flex-wrap: wrap;
+}
+
+/* ---------- Tres cifras ---------- */
+
+.mq-tres {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--border);
+  margin-bottom: 18px;
+}
+.mq-tres > div {
+  background: var(--bg-elevated);
+  padding: 10px 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mq-tres span {
+  font-size: 12px;
+  color: var(--fg-subtle);
+}
+.mq-tres b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Colores del dinero ---------- */
+
+.pos {
+  color: var(--positive);
+}
+.neg {
+  color: var(--negative);
+}
+
+.mq-importe {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mq-importe.neutro {
+  color: var(--fg-muted);
+}
+.mq-importe.plano {
+  color: var(--fg);
+}
+.mq .aviso {
+  color: var(--warning);
+}
+.mq-importe.grande {
+  display: block;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Días y filas ---------- */
+
+.mq-dia {
+  margin-bottom: 16px;
+}
+.mq-dia > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 4px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.mq-dia > header .mq-importe {
+  font-size: 13px;
+}
+
+.mq-lista {
+  border-radius: 16px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+.mq-lista + .mq-lista {
+  margin-top: 12px;
+}
+
+.mq-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 9px 14px;
+  text-align: left;
+  position: relative;
+}
+.mq-lista > .mq-fila:not(:last-child)::after,
+.mq-lista > div:not(:last-child) > .mq-fila::after {
+  content: '';
+  position: absolute;
+  left: 66px;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--border);
+}
+.mq-fila:active {
+  background: var(--bg-sunken) !important;
+}
+.mq-fila.alta {
+  min-height: 70px;
+}
+.mq-fila.sin {
+  padding: 0;
+  min-height: 0;
+}
+.mq-fila-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mq-fila-texto b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mq-fila-texto small {
+  font-size: 13px;
+  color: var(--fg-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mq-fila-texto em {
+  color: var(--warning);
+  font-style: normal;
+}
+.mq-fila-linea {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mq-pct {
+  font-size: 13px;
+  color: var(--fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.mq-ficha {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.22);
+}
+.mq-ficha.negra {
+  box-shadow: inset 0 0 0 1px var(--fg-subtle);
+}
+
+.mq-fecha {
+  flex: none;
+  width: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+.mq-fecha b {
+  font-size: 19px;
+}
+.mq-fecha small {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.mq-subfila {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 8px 14px 8px 66px;
+  font-size: 14px;
+  background: var(--bg-sunken);
+}
+.mq-subfila span:first-child {
+  flex: 1;
+  color: var(--fg-muted);
+}
+
+/* ---------- Tarjetas ---------- */
+
+.mq-tarjeta {
+  background: var(--bg-elevated);
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.mq-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mq-nota {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--fg-subtle);
+}
+.mq-sub {
+  margin: 20px 4px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.mq-vacio {
+  text-align: center;
+  color: var(--fg-subtle);
+  padding: 36px 0;
+}
+
+.mq-barra {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-sunken);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.mq-barra > div {
+  height: 100%;
+  border-radius: 999px;
+}
+.mq-barra > div.a-escuadra {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.mq-barra > .exceso {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 0 999px 999px 0;
+  background: var(--negative);
+}
+.mq-barra > .marca {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #000;
+  border-radius: 0;
+}
+.mq-barra.reparto {
+  height: 6px;
+  border-radius: 3px;
+}
+.mq-barra.reparto > div {
+  border-radius: 3px;
+}
+
+.mq-etiqueta {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.mq-etiqueta.behind,
+.mq-etiqueta.late {
+  background: color-mix(in srgb, var(--warning) 18%, transparent);
+  color: var(--warning);
+}
+
+/* ---------- Curva y columnas ---------- */
+
+.mq-curva {
+  display: block;
+  width: 100%;
+  height: 90px;
+  margin: 12px 0 10px;
+}
+
+.mq-columnas {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  height: 120px;
+  margin-top: 12px;
+}
+.mq-columnas > button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-radius: 10px;
+  padding-top: 4px !important;
+}
+.mq-columnas > button.activo {
+  background: var(--bg-sunken) !important;
+}
+.mq-col-barras {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+}
+.mq-col-barras i {
+  width: 9px;
+  border-radius: 3px 3px 0 0;
+}
+.mq-columnas small {
+  font-size: 11px;
+  color: var(--fg-subtle);
+  padding-bottom: 4px;
+}
+.mq .ing {
+  background: var(--series-income);
+}
+.mq .gas {
+  background: var(--series-expense);
+}
+.mq-leyenda {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--fg-subtle);
+}
+.mq-leyenda i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 4px;
+}
+
+/* ---------- Segmentos ---------- */
+
+.mq-segmento {
+  display: flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--bg-elevated);
+  margin-bottom: 12px;
+}
+.mq-segmento button {
+  flex: 1;
+  height: 32px;
+  border-radius: 9px;
+  font-size: 14px !important;
+  font-weight: 550 !important;
+  color: var(--fg-muted) !important;
+}
+.mq-segmento button.activo {
+  background: var(--border-strong) !important;
+  color: var(--fg) !important;
+}
+.mq-segmento.mini {
+  background: var(--bg-sunken);
+  margin: 0;
+}
+.mq-segmento.mini button {
+  height: 28px;
+  font-size: 13px !important;
+}
+
+/* ---------- Pestañas ---------- */
+
+.mq-pestañas {
+  flex: none;
+  display: flex;
+  /* Los iconos, centrados en la barra (lo pidió él): arriba y abajo casi el mismo
+     aire. En el iPhone, abajo, lo justo para no pisar la raya de inicio. */
+  padding: 12px 4px max(12px, calc(env(safe-area-inset-bottom) - 12px));
+  background: color-mix(in srgb, var(--bg-sunken) 92%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+}
+.mq-pestañas button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0 !important;
+  color: var(--fg-subtle) !important;
+}
+.mq-pestañas button.activo {
+  color: var(--accent) !important;
+}
+
+/* El «+»: sale fuera de `.mq-pestañas`, que lleva desenfoque (ver movil.css). */
+.mq-mas {
+  position: fixed;
+  right: 18px;
+  /* 16 px por encima de la barra: su alto es 46 px más el aire de abajo. */
+  bottom: calc(62px + max(12px, calc(env(safe-area-inset-bottom) - 12px)));
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-strong) !important;
+  color: var(--accent-contrast) !important;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  z-index: 5;
+}
+
+/* ---------- Hojas (lo que sube desde abajo) ---------- */
+
+.mq-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.5);
+  display: flex;
+  align-items: flex-end;
+  animation: mq-velo 0.2s ease-out;
+}
+.mq-hoja {
+  width: 100%;
+  max-height: calc(100% - env(safe-area-inset-top) - 10px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-radius: 18px 18px 0 0;
+  animation: mq-sube 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes mq-velo {
+  from {
+    background: rgb(0 0 0 / 0);
+  }
+}
+@keyframes mq-sube {
+  from {
+    transform: translateY(100%);
+  }
+}
+.mq-asa {
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--border-strong);
+  margin: 7px auto 0;
+}
+.mq-hoja-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 16px 10px;
+}
+.mq-hoja-cab strong {
+  font-size: 16px;
+}
+.mq-texto-btn {
+  color: var(--accent) !important;
+  width: 52px;
+  text-align: left;
+}
+.mq-hoja-cuerpo {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 16px 12px;
+}
+.mq-hoja-pie {
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+
+.mq-btn {
+  height: 46px;
+  border-radius: 13px;
+  background: var(--bg-elevated) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600 !important;
+  width: 100%;
+}
+.mq-btn.lleno {
+  background: var(--accent-strong) !important;
+  color: var(--accent-contrast) !important;
+}
+.mq-btn:disabled {
+  opacity: 0.55;
+}
+.mq-btn.peligro {
+  color: var(--negative) !important;
+}
+.mq-acciones {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.mq-detalle-cima {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0 20px;
+  color: var(--fg-muted);
+}
+.mq-datos {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+.mq-datos dt,
+.mq-datos dd {
+  margin: 0;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.mq-datos dt {
+  color: var(--fg-subtle);
+}
+.mq-datos dd {
+  text-align: right;
+}
+.mq-aviso {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--warning);
+  margin: 14px 0 0;
+}
+
+/* ---------- Nuevo movimiento ---------- */
+
+.mq-cifra {
+  text-align: center;
+  font-size: 48px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  margin: 6px 0 14px;
+}
+.mq-cifra small {
+  font-size: 24px;
+  color: var(--fg-subtle);
+}
+.mq-cats {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 -16px 12px;
+  padding: 0 16px 4px;
+  scrollbar-width: none;
+}
+.mq-cats::-webkit-scrollbar {
+  display: none;
+}
+.mq-cats button {
+  flex: none;
+  width: 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 0 !important;
+  border-radius: 12px;
+  border: 2px solid transparent !important;
+}
+.mq-cats button.activo {
+  border-color: var(--accent) !important;
+}
+.mq-cats span {
+  font-size: 11.5px;
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mq-lineas {
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.mq-lineas button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 46px;
+  padding: 0 14px !important;
+  color: var(--fg-muted) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.mq-lineas button:last-child {
+  border-bottom: none !important;
+}
+.mq-lineas span {
+  flex: 1;
+  text-align: left;
+}
+.mq-lineas b {
+  color: var(--fg);
+  font-weight: 550;
+}
+.mq-lineas b.tenue {
+  color: var(--accent);
+}
+
+.mq-teclado {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.mq-teclado button {
+  height: 50px;
+  border-radius: 12px;
+  background: var(--bg-elevated) !important;
+  font-size: 22px !important;
+  font-weight: 500 !important;
+}
+.mq-teclado button:active {
+  background: var(--border-strong) !important;
+}
+
+/* ---------- Meses en tira ---------- */
+
+.mq-meses {
+  display: flex;
+  gap: 6px;
+  /* Sin asomarse a los márgenes: ahí se veía un trozo del mes de al lado. */
+  margin: 14px 0 12px;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mq-meses::-webkit-scrollbar {
+  display: none;
+}
+/* Seis meses justos a la vista y encajados al deslizar: ninguno sale partido por
+   el borde (lo pidió él). */
+.mq-meses {
+  scroll-snap-type: x mandatory;
+}
+.mq-meses button {
+  flex: 0 0 calc((100% - 5 * 6px) / 6);
+  scroll-snap-align: start;
+  height: 46px;
+  padding: 0 10px !important;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: var(--fg-muted) !important;
+}
+.mq-meses button small {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--fg-subtle);
+}
+.mq-meses button.activo {
+  background: var(--accent-strong) !important;
+  color: var(--accent-contrast) !important;
+}
+.mq-meses button.activo small {
+  color: inherit;
+  opacity: 0.7;
+}
+
+/*
+ * En el PC (pantalla ancha y ratón), la maqueta sale dentro de un marco con el
+ * tamaño del iPhone, para verla sin el modo móvil del navegador. El `transform`
+ * hace del marco la referencia de lo que va `fixed` (el «+» y las hojas).
+ */
+@media (min-width: 700px) and (hover: hover) {
+  html.maqueta body {
+    background: #07060b;
+  }
+  .mq {
+    inset: auto;
+    top: 50%;
+    left: 50%;
+    width: 393px;
+    height: min(852px, calc(100vh - 40px));
+    transform: translate(-50%, -50%);
+    border-radius: 44px;
+    overflow: hidden;
+    box-shadow: 0 0 0 10px #1d1b24, 0 0 0 11px #34313f, 0 30px 80px rgb(0 0 0 / 0.6);
+  }
+  .mq-scroll {
+    padding-top: 30px;
+  }
+  .mq-velo,
+  .mq-mas {
+    position: absolute;
+  }
+}
+.mq-meses button:disabled {
+  opacity: 0.3;
+}
+
+/* ---------- Reembolsos ---------- */
+
+.mq-acciones.cuatro {
+  grid-template-columns: repeat(2, 1fr);
+}
+.mq-devuelve {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+.mq-devuelve .mq-fila-texto small {
+  font-size: 12px;
+}
+.mq-devuelve-cifra {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.mq-devuelve-cifra small {
+  font-size: 12px;
+  color: var(--fg-subtle);
+}
+.mq-rotulo-lista {
+  margin: 0 2px 8px;
+}
+.mq-elegir {
+  margin-bottom: 12px;
+}
+.mq-elegir .mq-fila {
+  min-height: 52px;
+}
+.mq-elegir .mq-fila::after {
+  left: 60px !important;
+}
+.mq-elegir .mq-fila.elegida {
+  background: var(--accent-soft) !important;
+}
+.mq-elegir .mq-fila > svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.mq-fila.apagada .mq-fila-texto,
+.mq-fila.apagada .mq-importe,
+.mq-fila.apagada .mq-ficha {
+  opacity: 0.55;
+}
+
+.mq-pagada {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.mq-pagada small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--positive);
+}
+
+/* ---------- Nueva programada ---------- */
+
+.mq-cifra-campo {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px;
+}
+.mq-cifra-campo input {
+  font-variant-numeric: tabular-nums;
+  border: none;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  padding: 0;
+  margin: 0 2px;
+}
+.mq-cifra-campo input::placeholder {
+  color: inherit;
+  opacity: 0.6;
+}
+.mq-linea-campo,
+.mq-linea-fecha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px;
+  color: var(--fg-muted);
+  border-bottom: 1px solid var(--border);
+}
+.mq-lineas > :last-child {
+  border-bottom: none !important;
+}
+.mq-linea-campo input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+}
+.mq-linea-fecha span {
+  flex: 1;
+}
+.mq-linea-fecha input {
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 550;
+  color-scheme: dark;
+}
+.mq-linea-fecha:has(b) input {
+  position: absolute;
+  opacity: 0;
+  right: 14px;
+  width: 90px;
+}
+.mq-linea-fecha {
+  position: relative;
+}
+.mq-lineas b.tenue {
+  color: var(--accent);
+}
+.mq-interruptor i {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  position: relative;
+  transition: background 0.15s;
+}
+.mq-interruptor i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.mq-interruptor i.si {
+  background: var(--accent-strong);
+}
+.mq-interruptor i.si::after {
+  transform: translateX(18px);
+}
+
+/* «Arriba»: una píldora arriba en el centro, por debajo de la hora. */
+.mq-arriba {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 14px 0 11px !important;
+  border-radius: 999px;
+  background: var(--accent-strong) !important;
+  color: var(--accent-contrast) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+  animation: mq-aparece 0.18s ease-out;
+}
+@keyframes mq-aparece {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+@media (min-width: 700px) and (hover: hover) {
+  .mq-arriba {
+    position: absolute;
+    top: 34px;
+  }
+}
+
+.mq-acciones.una {
+  grid-template-columns: 1fr;
+}
+.mq-acciones.dos {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* ---------- Informes: comparar y desplegar ---------- */
+
+.mq-cifra-cambio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+.mq-cambio {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mq-cambio.signo {
+  font-weight: 800;
+  color: var(--fg-subtle);
+}
+.mq-frente {
+  font-size: 13px;
+  color: var(--fg-subtle);
+}
+.mq-frente .mq-cambio {
+  font-size: 13px;
+}
+.mq-despliega {
+  flex: none;
+  width: 16px;
+  margin-left: -4px;
+  color: var(--fg-subtle);
+  display: grid;
+  place-items: center;
+}
+.mq-fila.quieta:active {
+  background: none !important;
+}
+.mq-subfila {
+  align-items: center !important;
+  padding-right: 34px !important;
+}
+
+/* ---------- Opciones (Plan) ---------- */
+
+.mq-tocable {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+}
+.mq-tocable:active {
+  filter: brightness(1.15);
+}
+.mq-opciones .mq-fila {
+  gap: 14px;
+  color: var(--fg);
+}
+.mq-opciones .mq-fila svg {
+  color: var(--fg-muted);
+  flex: none;
+}
+.mq-opciones .mq-fila.peligrosa,
+.mq-opciones .mq-fila.peligrosa svg {
+  color: var(--negative);
+}
+
+/* ---------- Nuevo presupuesto y nuevo plan ---------- */
+
+.mq-pista {
+  margin: 6px 4px 0;
+  font-size: 12.5px;
+  color: var(--fg-subtle);
+}
+.mq-colores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 2px;
+}
+.mq-colores button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.mq-colores button.activo {
+  box-shadow:
+    0 0 0 2px var(--bg-elevated, var(--bg)),
+    0 0 0 4px var(--fg);
+}
+.mq-iconos {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.mq-iconos button {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--fg-muted);
+  background: var(--bg-soft, rgb(127 127 127 / 0.08));
+}
+.mq-iconos button.activo {
+  background: var(--accent-strong);
+  color: var(--accent-contrast);
+}
+
+/* ---------- Ficha de cuenta ---------- */
+
+.mq-linea-rotulo {
+  flex: none;
+  white-space: nowrap;
+  color: var(--fg);
+  font-size: 15px;
+}
+.mq-linea-campo input.derecha {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.mq-linea-campo small {
+  color: var(--fg-muted);
+}
+.mq-interruptor {
+  height: auto !important;
+  min-height: 46px;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+.mq-interruptor span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.mq-interruptor span small {
+  font-size: 12px;
+  color: var(--fg-subtle);
+  line-height: 1.3;
+}
+
+/* ---------- «Nueva» categoría en el alta de movimiento ---------- */
+
+.mq-cat-mas {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: var(--fg-muted);
+  border: 1.5px dashed var(--border-strong);
+}
+.mq-cat-nueva > span:last-child {
+  color: var(--fg-muted);
+}
+.mq-interruptor.apagado {
+  opacity: 0.45;
+}
+
+/* ---------- Programados en Movimientos ---------- */
+
+.mq-cab-botones {
+  display: flex;
+  gap: 8px;
+}
+.mq-redondo.activo {
+  background: var(--accent-strong) !important;
+  color: var(--accent-contrast) !important;
+}
+.mq-fila.prevista {
+  opacity: 0.5;
+}
+.mq-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  background: rgb(127 127 127 / 0.16);
+}
+.mq-pista-mes {
+  text-align: center;
+  margin: 4px 0 10px;
+}
+
+/* ---------- Selector de color con barras ---------- */
+
+.mq-color {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 6px 2px 4px;
+}
+.mq-color-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mq-color-gris {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #111 0 50%, #eee 50% 100%) !important;
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.4);
+}
+.mq-color-gris.activo {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--fg);
+}
+.mq-barra-color {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  width: 100%;
+  height: 28px;
+  border-radius: 999px;
+  margin: 0;
+  outline: none;
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.3);
+}
+.mq-barra-color.arcoiris {
+  background: linear-gradient(
+    to right,
+    hsl(0 78% 50%),
+    hsl(60 78% 50%),
+    hsl(120 78% 50%),
+    hsl(180 78% 50%),
+    hsl(240 78% 50%),
+    hsl(300 78% 50%),
+    hsl(359 78% 50%)
+  );
+}
+.mq-barra-color::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: transparent;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
+.mq-barra-color::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: transparent;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
+
+/* ---------- Selector con hoja ---------- */
+
+.mq-selector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 46px;
+  padding: 0 14px !important;
+  color: var(--fg-muted);
+  text-align: left;
+}
+.mq-selector span {
+  flex: none;
+  color: var(--fg);
+  font-size: 15px;
+}
+.mq-selector b {
+  flex: 1;
+  text-align: right;
+  color: var(--fg);
+  font-weight: 600;
+}
+.mq-selector > svg:last-child {
+  color: var(--fg-subtle);
+}
+.mq-opciones .mq-fila.elegida b,
+.mq-opciones .mq-fila.elegida svg:last-child {
+  color: var(--accent);
+}
+
+/* ---------- Quién cobra la deuda ---------- */
+
+.mq-cobrador {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  object-fit: contain;
+}
+.mq-cobrador-texto {
+  flex: none;
+  color: var(--fg-subtle);
+}
+.mq-fila-linea .mq-cobrador {
+  margin-left: 2px;
+}
+.mq-fila-linea.junto {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- Avisos y confirmaciones ---------- */
+
+.mq-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 80;
+  max-width: calc(100% - 40px);
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  animation: mq-aparece-abajo 0.2s ease-out;
+  text-align: center;
+}
+.mq-toast.error {
+  color: var(--negative);
+}
+@keyframes mq-aparece-abajo {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+@media (min-width: 700px) and (hover: hover) {
+  .mq-toast {
+    position: absolute;
+  }
+}
+.mq-confirmar {
+  margin: 4px 4px 8px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.mq-confirmar strong {
+  color: var(--fg);
+}
+.mq-btn.lleno-peligro {
+  width: 100%;
+  background: var(--negative) !important;
+  color: #fff !important;
+}
+
+/* ---------- Los avisos del escritorio, a medida del iPhone ----------
+   Son las piezas de Celebration.tsx tal cual; aquí solo se ajusta el sitio. */
+
+.mq-avisos .overlay {
+  position: fixed;
+  padding-top: calc(14px + env(safe-area-inset-top));
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+}
+@media (min-width: 700px) and (hover: hover) {
+  .mq-avisos .overlay {
+    position: absolute;
+  }
+}
+.mq-avisos .celebration {
+  padding: 26px 18px 18px;
+}
+.mq-avisos .celebration.ancha {
+  max-height: 100%;
+  padding: 24px 16px 0;
+}
+.mq-avisos .celebration-stats {
+  gap: 6px;
+}
+.mq-avisos .resumen-totales {
+  grid-template-columns: 1fr;
+}
+.mq-avisos .resumen-presupuestos {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* El velo de las hojas del móvil (movil.css) las estira a pantalla entera; el
+   aviso, como en el escritorio, va en tarjeta y centrado. */
+html.movil .mq-avisos .overlay:not(.sobre):not(.flotante) {
+  place-items: center;
+  padding: 14px;
+}
+html.movil .mq-avisos .celebration:not(.ancha) {
+  height: auto;
+  align-self: center;
+}
+.mq-cuotas {
+  margin-top: 10px;
+}
+.mq-cuotas .cuotas {
+  margin-top: 0;
+}
