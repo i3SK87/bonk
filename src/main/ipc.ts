@@ -222,7 +222,10 @@ export function registerIpc(
   handle('tx:count', (filter: TransactionFilter) => transactions.countTransactions(filter))
   // Los totales los suma la base de datos: la lista viene con tope y sumar lo
   // cargado daba cifras de menos en cuanto el periodo pasaba de doscientos.
-  handle('tx:totals', (filter: TransactionFilter) => transactions.totalsForFilter(filter))
+  // El carrusel: mirando una hucha, sus traspasos cuentan (ver `totalsForFilter`).
+  handle('tx:totals', (filter: TransactionFilter) =>
+    transactions.totalsForFilter(filter, { traspasosDeLaCuenta: true })
+  )
   handle('tx:get', (id: number) => transactions.getTransaction(id))
   handle('tx:save', (input) => {
     const saved = transactions.saveTransaction(input)

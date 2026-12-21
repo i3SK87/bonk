@@ -4493,6 +4493,32 @@ try {
     }
     check('ida y vuelta sin perder el color', vuelta)
   }
+
+  section('La hucha en el carrusel (2.58.1)')
+  {
+    const nueva = (name: string, type: 'bank' | 'savings') =>
+      accounts.saveAccount({ name, type, currency: 'EUR', initialBalance: 100000, icon: 'piggy', color: '#34C759', excludeFromTotal: false })
+    const corriente = nueva('Corriente 2031', 'bank')
+    const hucha = nueva('Hucha 2031', 'savings')
+    const ids = [
+      transactions.saveTransaction({ type: 'transfer', date: '2031-03-02', accountId: corriente.id, toAccountId: hucha.id, amount: 80000 }).id,
+      transactions.saveTransaction({ type: 'transfer', date: '2031-03-10', accountId: hucha.id, toAccountId: corriente.id, amount: 35000 }).id
+    ]
+    const mes = { from: '2031-03-01', to: '2031-03-31' }
+    const enHucha = transactions.totalsForFilter({ ...mes, accountIds: [hucha.id] }, { traspasosDeLaCuenta: true })
+    equal('lo que entra en la hucha es ingreso', enHucha.income, 80000)
+    equal('lo que sale de la hucha es gasto', enHucha.expense, 35000)
+    equal('y el balance, la diferencia', enHucha.net, 45000)
+    const enCorriente = transactions.totalsForFilter({ ...mes, accountIds: [corriente.id] }, { traspasosDeLaCuenta: true })
+    equal('en la cuenta corriente los traspasos no cuentan', enCorriente.income + enCorriente.expense, 0)
+    const sinPedir = transactions.totalsForFilter({ ...mes, accountIds: [hucha.id] })
+    equal('sin pedirlo (PDF, resumen) la hucha sigue a cero', sinPedir.income + sinPedir.expense, 0)
+    const soloGastos = transactions.totalsForFilter({ ...mes, accountIds: [hucha.id], types: ['expense'] }, { traspasosDeLaCuenta: true })
+    equal('filtrando por gastos, los traspasos no se cuelan', soloGastos.income + soloGastos.expense, 0)
+    for (const id of ids) transactions.deleteTransaction(id)
+    accounts.deleteAccount(hucha.id)
+    accounts.deleteAccount(corriente.id)
+  }
 } finally {
   closeDatabase()
   rmSync(dir, { recursive: true, force: true })
