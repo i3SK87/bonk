@@ -7,10 +7,11 @@ import {
   type RefObject
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Icon, PALETTE, ICON_GROUPS, ICON_LABELS, ICON_SEARCH, normalizarBusqueda } from './Icon'
+import { Icon, ICON_GROUPS, ICON_LABELS, ICON_SEARCH, normalizarBusqueda } from './Icon'
 import { formatMoney, parseAmount, currencySymbol, toMajor } from '@shared/money'
 import { keepNumericChars } from '@shared/numbers'
 import { formatMonth } from '@shared/dates'
+import { hexAHsl, hslAHex, SATURACION_BARRA, UMBRAL_GRIS } from '@shared/color'
 import { useStore } from '../lib/store'
 import { useEntrada } from '../lib/animaciones'
 
@@ -750,19 +751,55 @@ export function IconPicker({
   )
 }
 
+/**
+ * El color, con dos barras en vez de la rejilla de 22 (2.58.0, lo pidió él tras
+ * verlo en el móvil): el tono en la del arcoíris y la luz de oscuro a claro. El
+ * círculo de la izquierda quita el color, para negros, grises y blancos. La
+ * vista previa es la ficha que cada formulario ya enseña arriba.
+ */
 export function ColorPicker({ value, onChange }: { value: string; onChange: (color: string) => void }): ReactNode {
+  const [h0, s0, l0] = hexAHsl(value)
+  const [tono, setTono] = useState(h0)
+  const [sat, setSat] = useState(s0 < UMBRAL_GRIS ? 0 : SATURACION_BARRA)
+  const [luz, setLuz] = useState(Math.min(92, Math.max(8, l0)))
+  const poner = (h: number, s: number, l: number): void => {
+    setTono(h)
+    setSat(s)
+    setLuz(l)
+    onChange(hslAHex(h, s, l))
+  }
   return (
-    <div className="color-row">
-      {PALETTE.map((color) => (
+    <div className="color-barras">
+      <div className="color-barras-fila">
         <button
-          key={color}
           type="button"
-          className={`swatch${color.toLowerCase() === value.toLowerCase() ? ' active' : ''}`}
-          style={{ background: color }}
-          onClick={() => onChange(color)}
-          aria-label={`Color ${color}`}
+          className={`color-gris${sat === 0 ? ' active' : ''}`}
+          onClick={() => poner(tono, sat === 0 ? SATURACION_BARRA : 0, luz)}
+          aria-label="Sin color"
+          title="Sin color: negros, grises y blancos"
         />
-      ))}
+        <input
+          type="range"
+          min={0}
+          max={359}
+          value={tono}
+          aria-label="Color"
+          className="color-barra arcoiris"
+          onChange={(event) => poner(Number(event.target.value), sat === 0 ? SATURACION_BARRA : sat, luz)}
+        />
+      </div>
+      <input
+        type="range"
+        min={8}
+        max={92}
+        value={luz}
+        aria-label="Luz"
+        className="color-barra"
+        style={{
+          background: `linear-gradient(to right, ${hslAHex(tono, sat, 8)}, ${hslAHex(tono, sat, 50)}, ${hslAHex(tono, sat, 92)})`
+        }}
+        onChange={(event) => poner(tono, sat, Number(event.target.value))}
+      />
     </div>
   )
 }

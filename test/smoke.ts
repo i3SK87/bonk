@@ -37,6 +37,7 @@ import {
   type RangoId
 } from '../src/shared/rangos'
 import { repartoComparado } from '../src/shared/reparto'
+import { hexAHsl, hslAHex } from '../src/shared/color'
 import { porcentajeDePresupuesto, escalonDeAviso, repasoDePresupuesto, marcaDeAviso, AVISO_CERCA } from '../src/shared/presupuestos'
 import { esHalloween, esDiaDeNiebla } from '../src/shared/halloween'
 import { semanasDelMes, esDelMes, cabecerasDeSemana, esFinDeSemana } from '../src/shared/calendario'
@@ -4474,6 +4475,23 @@ try {
     const guardado = transactions.saveTransaction({ type: 'expense', amount: 1, accountId: cuenta.id, date: '2026-12-21', note: 'desde fuera' })
     check('y BONK sigue guardando con su transacción', guardado.id > 0)
     transactions.deleteTransaction(guardado.id)
+  }
+
+  section('Color con barras (2.58.0)')
+  {
+    equal('el amarillo de CaixaBank, a tono, saturación y luz', hexAHsl('#FFCC00').join(','), '48,100,50')
+    equal('y de vuelta, el mismo', hslAHex(48, 100, 50), '#FFCC00')
+    equal('el negro de Ghost es gris sin tono', hexAHsl('#1C1C1E')[1] < 15, true)
+    equal('sin saturación sale gris', hslAHex(210, 0, 50), '#808080')
+    equal('en minúsculas también se lee', hexAHsl('#0a84ff').join(','), hexAHsl('#0A84FF').join(','))
+    equal('un valor roto no revienta', hexAHsl('nada').join(','), '0,0,50')
+    let vuelta = true
+    for (const hex of ['#FF3B30', '#34C759', '#0A84FF', '#AF52DE', '#8E8E93', '#FFFFFF', '#000000']) {
+      const [h, s2, l] = hexAHsl(hex)
+      const otra = hexAHsl(hslAHex(h, s2, l))
+      if (Math.abs(otra[0] - h) > 1 || Math.abs(otra[2] - l) > 1) vuelta = false
+    }
+    check('ida y vuelta sin perder el color', vuelta)
   }
 } finally {
   closeDatabase()

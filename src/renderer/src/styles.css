@@ -4359,26 +4359,81 @@ button.list-row:focus-visible {
 
 /* Los veintidós colores, en dos filas de once y centradas. Envolviéndose solos
    partían donde cabía —quince y siete— y la segunda fila quedaba coja. */
-.color-row {
-  display: grid;
-  grid-template-columns: repeat(11, 26px);
-  gap: 7px;
-  justify-content: center;
+/*
+ * El color, en dos barras (2.58.0): tono y luz. La bolita es un aro blanco con
+ * sombra para que se vea sobre cualquier color de la barra.
+ */
+.color-barras {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 0;
 }
 
-.swatch {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
+.color-barras-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.color-gris {
+  flex: none;
+  width: 24px;
+  height: 24px;
   padding: 0;
-  outline-offset: 2px;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  background: linear-gradient(135deg, #111 0 50%, #eee 50% 100%);
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.45);
 }
 
-.swatch.active {
-  border-color: var(--fg);
-  transform: scale(1.1);
+.color-gris.active {
+  box-shadow:
+    0 0 0 2px var(--bg-elevated),
+    0 0 0 4px var(--fg);
+}
+
+.color-barra {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.3);
+}
+
+.color-barra.arcoiris {
+  background: linear-gradient(
+    to right,
+    hsl(0 78% 50%),
+    hsl(60 78% 50%),
+    hsl(120 78% 50%),
+    hsl(180 78% 50%),
+    hsl(240 78% 50%),
+    hsl(300 78% 50%),
+    hsl(359 78% 50%)
+  );
+}
+
+.color-barra::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: transparent;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
+
+.color-barra:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 1px 4px rgb(0 0 0 / 0.5),
+    0 0 0 3px var(--accent-soft);
 }
 
 /* ---------- Selector de paleta ---------- */
@@ -5386,11 +5441,6 @@ a:focus-visible,
 .segmented button:not(.active):focus-visible {
   background: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
   color: var(--fg);
-}
-
-.swatch:not(.active):focus-visible {
-  transform: scale(1.12);
-  box-shadow: var(--shadow-sm);
 }
 
 /* La casilla, como los campos: es algo que se rellena, no algo que se pulsa. */
