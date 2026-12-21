@@ -589,7 +589,7 @@ html.maqueta body {
 
 /* El «+»: sale fuera de `.mq-pestañas`, que lleva desenfoque (ver movil.css). */
 .mq-mas {
-  position: fixed;
+  position: absolute;
   right: 18px;
   /* 16 px por encima de la barra: su alto es 46 px más el aire de abajo. */
   bottom: calc(62px + max(12px, calc(env(safe-area-inset-bottom) - 12px)));
@@ -607,7 +607,7 @@ html.maqueta body {
 /* ---------- Hojas (lo que sube desde abajo) ---------- */
 
 .mq-velo {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 50;
   background: rgb(0 0 0 / 0.5);
@@ -1065,7 +1065,7 @@ html.maqueta body {
 
 /* «Arriba»: una píldora arriba en el centro, por debajo de la hora. */
 .mq-arriba {
-  position: fixed;
+  position: absolute;
   top: calc(env(safe-area-inset-top) + 8px);
   left: 50%;
   transform: translateX(-50%);
@@ -1418,7 +1418,7 @@ html.maqueta body {
 /* ---------- Avisos y confirmaciones ---------- */
 
 .mq-toast {
-  position: fixed;
+  position: absolute;
   left: 50%;
   bottom: calc(96px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
@@ -1443,11 +1443,6 @@ html.maqueta body {
     transform: translate(-50%, 8px);
   }
 }
-@media (min-width: 700px) and (hover: hover) {
-  .mq-toast {
-    position: absolute;
-  }
-}
 .mq-confirmar {
   margin: 4px 4px 8px;
   font-size: 15px;
@@ -1467,14 +1462,9 @@ html.maqueta body {
    Son las piezas de Celebration.tsx tal cual; aquí solo se ajusta el sitio. */
 
 .mq-avisos .overlay {
-  position: fixed;
+  position: absolute;
   padding-top: calc(14px + env(safe-area-inset-top));
   padding-bottom: calc(14px + env(safe-area-inset-bottom));
-}
-@media (min-width: 700px) and (hover: hover) {
-  .mq-avisos .overlay {
-    position: absolute;
-  }
 }
 .mq-avisos .celebration {
   padding: 26px 18px 18px;
@@ -1507,4 +1497,27 @@ html.movil .mq-avisos .celebration:not(.ancha) {
 }
 .mq-cuotas .cuotas {
   margin-top: 0;
+}
+
+/* ---------- El carril de las pestañas ----------
+   Una al lado de otra; se desliza de lado con el dedo y encaja en cada una. */
+.mq-carril {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.mq-carril::-webkit-scrollbar {
+  display: none;
+}
+.mq-carril > .mq-scroll {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overscroll-behavior-y: contain;
 }

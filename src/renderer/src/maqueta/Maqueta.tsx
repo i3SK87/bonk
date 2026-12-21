@@ -2980,9 +2980,16 @@ function Plan({ parte, setParte }: { parte: PartePlan; setParte: (p: PartePlan) 
           </button>
         ))}
       </div>
-      {parte === 'presup' && <Presupuestos />}
-      {parte === 'ahorro' && <Planes />}
-      {parte === 'deudas' && <Deudas />}
+      {/* Las tres montadas, como las pestañas: cambiar de una a otra no recarga nada. */}
+      <div hidden={parte !== 'presup'}>
+        <Presupuestos />
+      </div>
+      <div hidden={parte !== 'ahorro'}>
+        <Planes />
+      </div>
+      <div hidden={parte !== 'deudas'}>
+        <Deudas />
+      </div>
     </>
   )
 }
@@ -3026,10 +3033,9 @@ export function Maqueta(): ReactNode {
   const [nuevoEnPlan, setNuevoEnPlan] = useState<PartePlan | null>(null)
   const [devuelve, setDevuelve] = useState<TransactionView | null>(null)
   const [editando, setEditando] = useState<TransactionView | null>(null)
-  const scroll = useRef<HTMLDivElement>(null)
   // «Arriba» (lo pidió él): sale en Movimientos cuando se ha bajado más de dos pantallas.
   const [lejos, setLejos] = useState(false)
-  const subir = (): void => scroll.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  const subir = (): void => paneles.current[indice]?.scrollTo({ top: 0, behavior: 'smooth' })
 
   useEffect(() => {
     document.documentElement.classList.add('maqueta')
@@ -3043,22 +3049,74 @@ export function Maqueta(): ReactNode {
       .catch(() => undefined)
   }, [])
 
+  /*
+   * Las cinco pestañas van una al lado de otra en un carril que se desliza de
+   * lado (lo pidió él: «cambiar entre menús deslizando», y que vaya fluido). Es
+   * el deslizamiento del propio iPhone, con `scroll-snap`: sigue al dedo y
+   * encaja en cada pestaña. Cada una tiene su propio scroll, así que vuelve a
+   * donde la dejaste, y todas se quedan montadas: no pasan por un «0,00 €»
+   * mientras llegan los datos.
+   */
+  const pista = useRef<HTMLDivElement>(null)
+  const paneles = useRef<Array<HTMLDivElement | null>>([])
+  const indice = PESTAÑAS.findIndex((p) => p.id === pestaña)
+  // Al tocar una pestaña lejana, el carril pasa por las de en medio: mientras
+  // viaja, la barra ya marca la de destino y no va saltando por el camino.
+  const destino = useRef<number | null>(null)
+  const cambiarPestaña = (p: Pestaña): void => {
+    const i = PESTAÑAS.findIndex((x) => x.id === p)
+    const el = pista.current
+    if (!el) return
+    destino.current = i
+    el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
+    setPestaña(p)
+  }
+  const alDeslizar = (): void => {
+    const el = pista.current
+    if (!el || !el.clientWidth) return
+    const i = Math.round(el.scrollLeft / el.clientWidth)
+    if (destino.current != null) {
+      if (Math.abs(el.scrollLeft - destino.current * el.clientWidth) < 2) destino.current = null
+      return
+    }
+    const p = PESTAÑAS[i]
+    if (p && p.id !== pestaña) setPestaña(p.id)
+  }
   useEffect(() => {
-    scroll.current?.scrollTo({ top: 0 })
-  }, [pestaña])
+    const panel = paneles.current[indice]
+    setLejos(!!panel && panel.scrollTop > panel.clientHeight * 2)
+  }, [indice])
+  // Si cambia el ancho (girar el móvil), el carril se queda en su pestaña.
+  useEffect(() => {
+    const recolocar = (): void => {
+      const el = pista.current
+      if (el) el.scrollTo({ left: indice * el.clientWidth })
+    }
+    window.addEventListener('resize', recolocar)
+    return () => window.removeEventListener('resize', recolocar)
+  }, [indice])
 
   return (
     <div className="mq">
-      <div
-        className="mq-scroll"
-        ref={scroll}
-        onScroll={(e) => setLejos(e.currentTarget.scrollTop > e.currentTarget.clientHeight * 2)}
-      >
-        {pestaña === 'mov' && <Movimientos abrir={setDetalle} cuenta={cuenta} setCuenta={setCuenta} />}
-        {pestaña === 'prog' && <Programados />}
-        {pestaña === 'cuentas' && <Cuentas abrir={setFichaCuenta} />}
-        {pestaña === 'informes' && <Informes />}
-        {pestaña === 'plan' && <Plan parte={partePlan} setParte={setPartePlan} />}
+      <div className="mq-carril" ref={pista} onScroll={alDeslizar}>
+        {PESTAÑAS.map((p, i) => (
+          <div
+            key={p.id}
+            className="mq-scroll"
+            ref={(el) => {
+              paneles.current[i] = el
+            }}
+            onScroll={(e) => {
+              if (i === indice) setLejos(e.currentTarget.scrollTop > e.currentTarget.clientHeight * 2)
+            }}
+          >
+            {p.id === 'mov' && <Movimientos abrir={setDetalle} cuenta={cuenta} setCuenta={setCuenta} />}
+            {p.id === 'prog' && <Programados />}
+            {p.id === 'cuentas' && <Cuentas abrir={setFichaCuenta} />}
+            {p.id === 'informes' && <Informes />}
+            {p.id === 'plan' && <Plan parte={partePlan} setParte={setPartePlan} />}
+          </div>
+        ))}
       </div>
 
       {(pestaña === 'mov' || pestaña === 'cuentas' || pestaña === 'prog' || pestaña === 'plan') && (
@@ -3099,7 +3157,7 @@ export function Maqueta(): ReactNode {
             key={p.id}
             className={pestaña === p.id ? 'activo' : undefined}
             // Como en cualquier app del iPhone: tocar la pestaña en la que ya estás sube arriba.
-            onClick={() => (pestaña === p.id ? subir() : setPestaña(p.id))}
+            onClick={() => (pestaña === p.id ? subir() : cambiarPestaña(p.id))}
             aria-label={p.nombre}
             title={p.nombre}
           >
