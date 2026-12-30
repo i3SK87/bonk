@@ -15,7 +15,7 @@ import {
   aplicarRegla
 } from './transactions'
 import { loQueApartaria } from '@shared/ahorro'
-import { getSettings, rateMap } from './settings'
+import { getSettings, rateMap, setSetting } from './settings'
 import { convert } from '@shared/money'
 import { tituloProgramada } from '@shared/text'
 import type {
@@ -237,6 +237,8 @@ export function saveScheduled(input: ScheduledInput): ScheduledView {
       : null
 
   if (input.id) {
+    const antes = getScheduled(input.id)
+    if (antes && antes.amount !== input.amount) engancharSueltas(antes)
     db.prepare(
       `UPDATE scheduled
           SET name = ?, type = ?, account_id = ?, to_account_id = ?, category_id = ?, amount = ?,
@@ -601,6 +603,63 @@ export function setScheduledCategory(id: number, categoryId: number | null): voi
   })
 }
 
+/**
+ * Engancha a una deuda las cuotas sueltas que ya se le están contando.
+ *
+ * Se llama justo antes de cambiarle el importe: las sueltas se reconocen por
+ * valer lo mismo que la cuota, y sin esto una cuota nueva haría desaparecer las
+ * que se pagaron con la vieja. Enganchadas, cuentan valgan lo que valgan.
+ */
+function engancharSueltas(debt: Scheduled): void {
+  if (!debt.isDebt || !debt.note || debt.categoryId == null) return
+  getDb()
+    .prepare(
+      `UPDATE transactions SET scheduled_id = ?, updated_at = ?
+        WHERE scheduled_id IS NULL AND type = 'expense'
+          AND category_id = ? AND note = ? AND amount = ?`
+    )
+    .run(debt.id, nowISO(), debt.categoryId, debt.note, debt.amount)
+}
+
+/**
+ * Engancha, una sola vez, los pagos de otro importe que ya contaban como cuotas.
+ *
+ * Hasta la 2.58.2 valía cualquier gasto con la nota y la categoría de la deuda,
+ * y así entraba bien la entrada de un plan —273,99 € en uno de 128,32—. Al pedir
+ * el mismo importe se perdería. Solo se hace con las deudas cuyas cuentas se
+ * ajustaron a mano, que son las que alguien ha dado por buenas: en las demás,
+ * un gasto de otro importe puede no tener nada que ver.
+ *
+ * Va con una marca en los ajustes y no como migración: BONK Móvil comparte esta
+ * base y deja de contestar si le cambia la versión del esquema.
+ *
+ * Devuelve cuántos ha enganchado.
+ */
+export function engancharCuotasDeAntes(): number {
+  return atomic(() => {
+    const hecho = getDb()
+      .prepare("SELECT value FROM settings WHERE key = 'cuotasDeAntesEnganchadas'")
+      .get() as unknown as { value: string } | undefined
+    if (hecho?.value === '1') return 0
+
+    const ajustada = `q.is_debt = 1 AND q.category_id = transactions.category_id
+          AND q.note = transactions.note
+          AND (q.debt_total IS NOT NULL OR q.debt_extra_count IS NOT NULL)`
+    const { changes } = getDb()
+      .prepare(
+        `UPDATE transactions
+            SET scheduled_id = (SELECT MIN(q.id) FROM scheduled q WHERE ${ajustada}), updated_at = ?
+          WHERE scheduled_id IS NULL AND type = 'expense' AND note IS NOT NULL
+            AND EXISTS (SELECT 1 FROM scheduled q WHERE ${ajustada})
+            AND NOT EXISTS (SELECT 1 FROM scheduled q
+                             WHERE ${ajustada} AND q.amount = transactions.amount)`
+      )
+      .run(nowISO())
+    setSetting('cuotasDeAntesEnganchadas', '1')
+    return Number(changes)
+  })
+}
+
 /** Lo que ha costado un plan, para poder contarlo al terminar. */
 export function debtSummary(id: number): DebtSummary {
   const scheduled = getScheduled(id)
@@ -615,6 +674,11 @@ export function debtSummary(id: number): DebtSummary {
    * es como se distinguen entre sí las deudas de una categoría compartida —Deuda:
    * Kindle, PC, 4Geeks—. Sin nota no hay con qué distinguirlas y se cuenta solo lo
    * suyo, que es mejor quedarse corto que sumar lo de otro.
+   *
+   * Y tienen que ser del importe de la cuota. Con una nota general no basta: una
+   * deuda de regalos se quedaba con todos los que ya llevaban esa nota y salía
+   * con siete cuotas pagadas de diez, cuando iba por la primera de cuatro. La
+   * misma regla está en la lista (`VIEW_SELECT` de transactions.ts).
    */
   const note = scheduled?.note ?? null
   const row = getDb()
@@ -623,9 +687,10 @@ export function debtSummary(id: number): DebtSummary {
               MIN(t.date) AS first_date, MAX(t.date) AS last_date
          FROM transactions t
         WHERE t.scheduled_id = ?
-           OR (? IS NOT NULL AND t.type = 'expense' AND t.category_id = ? AND t.note = ?)`
+           OR (? IS NOT NULL AND t.type = 'expense' AND t.category_id = ? AND t.note = ?
+               AND t.amount = ?)`
     )
-    .get(id, note, scheduled?.categoryId ?? null, note) as unknown as {
+    .get(id, note, scheduled?.categoryId ?? null, note, scheduled?.amount ?? null) as unknown as {
     n: number
     total: number
     first_date: string | null
@@ -858,6 +923,7 @@ export function changeInstallments(id: number, plan: DebtInstallments): void {
 
   const freq: Frequency = plan.count === 1 ? 'once' : plan.freq
   const endDate = ultimaCuota(plan.nextDate, freq, plan.count, debt.lastPosted)
+  if (debt.amount !== plan.amount) engancharSueltas(debt)
   getDb()
     .prepare(
       `UPDATE scheduled

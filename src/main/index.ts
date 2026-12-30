@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { openDatabase, closeDatabase, makeBackup, cambiadaDesdeFuera } from './db'
 import { registerIpc } from './ipc'
-import { postDue } from './repos/scheduled'
+import { postDue, engancharCuotasDeAntes } from './repos/scheduled'
 import { getSettings, setSetting } from './repos/settings'
 import { applyAutoLaunch, startedHidden } from './autostart'
 import { startBackgroundWork, anunciarApartados } from './reminders'
@@ -206,6 +206,13 @@ if (!app.requestSingleInstanceLock()) {
     app.setAppUserModelId(APP_ID)
 
     openDatabase(app.getPath('userData'))
+
+    // Una sola vez, al estrenar la 2.58.2: ver la función.
+    try {
+      engancharCuotasDeAntes()
+    } catch (error) {
+      registrarFallo('cuotas de antes', error)
+    }
 
     // Las recurrencias vencidas se generan al abrir, aunque la app lleve meses cerrada.
     try {

@@ -141,8 +141,8 @@ const VIEW_SELECT = `
           * tiene cuotas apuntadas mucho antes de que existiera el plan.
           *
           * Así que vale la misma regla con la que debtSummary cuenta lo pagado:
-          * un gasto de la misma categoría y la misma nota que una deuda es una
-          * cuota suya. Tienen que decir lo mismo los dos —si Deudas lo cuenta
+          * un gasto de la misma categoría, la misma nota y el mismo importe que la
+          * cuota de una deuda es una cuota suya. Tienen que decir lo mismo los dos —si Deudas lo cuenta
           * como cuota, la lista tiene que tratarlo como cuota—.
           */
          (CASE
@@ -152,6 +152,7 @@ const VIEW_SELECT = `
                WHERE q.is_debt = 1
                  AND q.category_id = t.category_id
                  AND q.note = t.note
+                 AND q.amount = t.amount
             ) THEN 1
             ELSE 0
           END) AS is_debt

@@ -1368,6 +1368,83 @@ try {
   scheduled.deleteScheduled(plan.id)
   scheduled.deleteScheduled(sinFin.id)
 
+  section('Gastos con la nota de una deuda que no son cuotas suyas')
+  /*
+   * Compartir nota y categoría no basta: también tiene que coincidir el importe.
+   *
+   * Una deuda recién creada con la nota de unos regalos que ya estaban apuntados
+   * salía con siete cuotas pagadas de diez, cuando llevaba una de cuatro.
+   */
+  const apuntaRegalo = (amount: number, dias: number): number =>
+    transactions.saveTransaction({
+      type: 'expense', date: addDays(day, dias), accountId: bank.id,
+      categoryId: food.id, amount, note: 'Regalos de Ana'
+    }).id
+  const regalosSueltos = [apuntaRegalo(7000, -9), apuntaRegalo(4000, -5)]
+  const primeraDeAna = apuntaRegalo(2500, 0)
+  const deudaDeAna = scheduled.saveScheduled({
+    type: 'expense', note: 'Regalos de Ana', accountId: bank.id, categoryId: food.id,
+    amount: 2500, freq: 'monthly', interval: 1,
+    nextDate: addMonths(day, 1), endDate: addMonths(day, 3), autoPost: true, isDebt: true,
+    desdeMovimiento: primeraDeAna
+  })
+  const verAna = (): DebtProgress =>
+    scheduled.debtProgress(day).find((row) => row.scheduledId === deudaDeAna.id)!
+  const enLaLista = (id: number): boolean =>
+    transactions.listTransactions({ limit: 500 }).find((row) => row.id === id)!.isDebt
+  equal('los regalos de otro importe no son cuotas', verAna().paidCount, 1)
+  equal('ni suman a lo pagado', verAna().paid, 2500)
+  equal('ni al total de la deuda', verAna().total, 10000)
+  check('y la lista tampoco los trata como cuotas', regalosSueltos.every((id) => !enLaLista(id)))
+
+  // Una cuota de antes, apuntada a mano por el mismo importe, sí es suya.
+  const cuotaDeAntes = apuntaRegalo(2500, -30)
+  equal('la cuota suelta del mismo importe sí cuenta', verAna().paidCount, 2)
+  check('también en la lista', enLaLista(cuotaDeAntes))
+
+  // Y lo sigue siendo aunque la cuota cambie de importe después.
+  scheduled.changeInstallments(deudaDeAna.id, {
+    count: 3, amount: 3000, nextDate: addMonths(day, 1), freq: 'monthly'
+  })
+  equal('al cambiar las cuotas, las pagadas siguen pagadas', verAna().paidCount, 2)
+  equal('por lo que costaron', verAna().paid, 5000)
+  const otraDeAntes = apuntaRegalo(3000, -60)
+  equal('y la suelta del importe nuevo cuenta', verAna().paidCount, 3)
+  scheduled.saveScheduled({ ...scheduled.getScheduled(deudaDeAna.id)!, amount: 3500 })
+  equal('igual al cambiar el importe desde su ficha', verAna().paidCount, 3)
+
+  /*
+   * Las deudas de antes de esta regla: la entrada del PC, de otro importe, ya
+   * estaba contada y revisada a mano. Se engancha una sola vez, y solo en las
+   * deudas con las cuentas ajustadas: en las demás puede ser cualquier cosa.
+   */
+  equal('sin ajustar, los regalos no se enganchan', scheduled.engancharCuotasDeAntes(), 0)
+  equal('y sigue llevando tres', verAna().paidCount, 3)
+  settings.setSetting('cuotasDeAntesEnganchadas', '')
+  const entrada = transactions.saveTransaction({
+    type: 'expense', date: addDays(day, -40), accountId: bank.id,
+    categoryId: food.id, amount: 27000, note: 'PC a plazos'
+  }).id
+  const deudaDelPc = scheduled.saveScheduled({
+    type: 'expense', note: 'PC a plazos', accountId: bank.id, categoryId: food.id,
+    amount: 12000, freq: 'monthly', interval: 1,
+    nextDate: addMonths(day, 1), endDate: addMonths(day, 3), autoPost: true, isDebt: true
+  })
+  scheduled.adjustDebt(deudaDelPc.id, { total: 63000 })
+  equal('la entrada de una deuda ajustada se engancha', scheduled.engancharCuotasDeAntes(), 1)
+  const delPc = scheduled.debtProgress(day).find((row) => row.scheduledId === deudaDelPc.id)!
+  equal('y cuenta como pagada', delPc.paid, 27000)
+  const otraDelPc = transactions.saveTransaction({
+    type: 'expense', date: day, accountId: bank.id, categoryId: food.id, amount: 1000, note: 'PC a plazos'
+  }).id
+  equal('la segunda vez ya no engancha nada', scheduled.engancharCuotasDeAntes(), 0)
+
+  transactions.deleteTransactions([
+    ...regalosSueltos, primeraDeAna, cuotaDeAntes, otraDeAntes, entrada, otraDelPc
+  ])
+  scheduled.deleteScheduled(deudaDeAna.id)
+  scheduled.deleteScheduled(deudaDelPc.id)
+
   section('Cambiarle la categoría a una deuda')
   /*
    * Cambiar de categoría no cambia cuántas cuotas llevas pagadas.
@@ -2178,6 +2255,12 @@ try {
   transactions.deleteTransactions([primerPago.id])
 
   section('Planes que se agotan')
+  // Un pago anterior a la programación, por lo mismo que la cuota.
+  transactions.saveTransaction({
+    type: 'expense', date: day, accountId: bank.id,
+    categoryId: categories.listCategories().find((category) => category.name === 'Deuda')?.id ?? food.id,
+    amount: 1999, note: 'Kindle'
+  })
   // Dos cuotas y se acabó: la fecha de fin cae justo en la segunda.
   const deuda = categories.listCategories().find((category) => category.name === 'Deuda')
   const plazos = scheduled.saveScheduled({
@@ -2200,15 +2283,16 @@ try {
 
   const resumen = scheduled.debtSummary(plazos.id)
   // Tres y no dos: además de las dos cuotas que ha generado el plan, cuenta el
-  // pago de «Kindle» de más arriba, anterior a la programación. Es lo que se
+  // pago de 19,99 anterior a la programación —no el de 30,00, que no es una
+  // cuota—. Es lo que se
   // busca: una deuda casi siempre viene de antes de apuntarla aquí, y esos pagos
   // son tan suyos como los que genera la aplicación.
   equal('el resumen cuenta también lo pagado antes de programarla', resumen.count, 3)
-  equal('y suma lo que ha costado', resumen.total, 6998)
+  equal('y suma lo que ha costado', resumen.total, 5997)
   // La devolución de «Kindle» no cuenta: devolver no es pagar.
   check(
     'una devolución de la misma nota no cuenta como pago',
-    resumen.total === 6998,
+    resumen.total === 5997,
     `sumó ${resumen.total}`
   )
   equal('sabe desde cuándo se pagaba', resumen.firstDate, addMonths(day, -1))
